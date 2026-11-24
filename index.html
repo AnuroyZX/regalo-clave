@@ -3,302 +3,477 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Regalo Clave 🎄 — Intercambio de regalos con nombres clave</title>
-<meta name="description" content="Crea un grupo de intercambio de regalos o cartas. Cada persona recibe un nombre clave secreto y solo descubre a quién le regala.">
+<title>Cartas Secretas — Intercambio navideño con temáticas al azar</title>
+<meta name="description" content="Intercambio privado de cartas navideñas entre amigos, con nombres clave secretos, temáticas al azar y cartas listas para imprimir.">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Dancing+Script:wght@600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<div id="snowfall" aria-hidden="true"></div>
+
+<!-- Iconos vectoriales limpios de trazo uniforme (monocromo currentColor) -->
+<svg id="icon-sprite" class="hidden" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="ic-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3" y="5" width="18" height="14" rx="2.5"/>
+    <path d="M3.5 6.5L12 13L20.5 6.5"/>
+  </symbol>
+  <symbol id="ic-hero-badge" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="10" y="18" width="44" height="30" rx="5" fill="#fffdf7" stroke="#c89634"/>
+    <path d="M12 21L32 36L52 21" stroke="#c89634"/>
+    <circle cx="32" cy="36" r="6.5" fill="#b91c1c" stroke="#fffdf7" stroke-width="1.8"/>
+    <path d="M32 33V39M29 36H35" stroke="#f6d47c" stroke-width="1.6"/>
+    <path d="M24 12L26 9M32 10V6M40 12L38 9" stroke="#14532d" stroke-width="2"/>
+  </symbol>
+  <symbol id="ic-tree" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 3L17 10H14L18.5 16H5.5L10 10H7L12 3Z"/>
+    <path d="M12 16V21"/>
+  </symbol>
+  <symbol id="ic-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="7.5" cy="12" r="4"/>
+    <path d="M11.5 12H20.5M17 12V15.5M20 12V14.5"/>
+  </symbol>
+  <symbol id="ic-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="9" cy="8.5" r="3.2"/>
+    <path d="M3.5 19C3.5 15.8 6 14 9 14C12 14 14.5 15.8 14.5 19"/>
+    <circle cx="16.5" cy="9.5" r="2.5"/>
+    <path d="M16.5 14.2C18.8 14.4 20.5 16 20.5 19"/>
+  </symbol>
+  <symbol id="ic-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="18" cy="5.5" r="2.5"/>
+    <circle cx="6" cy="12" r="2.5"/>
+    <circle cx="18" cy="18.5" r="2.5"/>
+    <path d="M8.3 10.8L15.7 6.7M8.3 13.2L15.7 17.3"/>
+  </symbol>
+  <symbol id="ic-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="9" y="9" width="11" height="11" rx="2"/>
+    <path d="M15 9V6.5A2 2 0 0 0 13 4.5H6.5A2 2 0 0 0 4.5 6.5V13A2 2 0 0 0 6.5 15H9"/>
+  </symbol>
+  <symbol id="ic-shuffle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M16 4H20V8M4 18L20 4M20 16V20H16M15 15L20 20M4 6L9 11"/>
+  </symbol>
+  <symbol id="ic-pen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 20H20.5"/>
+    <path d="M16.5 3.5A2.1 2.1 0 0 1 19.5 6.5L7.5 18.5L3.5 19.5L4.5 15.5Z"/>
+  </symbol>
+  <symbol id="ic-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M6 3.5H14L18.5 8V20.5H6Z"/>
+    <path d="M14 3.5V8H18.5M9 12.5H15.5M9 16H15.5"/>
+  </symbol>
+  <symbol id="ic-printer" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M7 9V4.5H17V9"/>
+    <rect x="3.5" y="9" width="17" height="7.5" rx="2"/>
+    <rect x="7" y="13.5" width="10" height="6.5" rx="1"/>
+  </symbol>
+  <symbol id="ic-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M5 4.5H16.5L19.5 7.5V19.5H5Z"/>
+    <path d="M8.5 4.5V9.5H15.5V4.5M8 19.5V14H16V19.5"/>
+  </symbol>
+  <symbol id="ic-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M2.5 12C5 7.5 8.3 5.5 12 5.5C15.7 5.5 19 7.5 21.5 12C19 16.5 15.7 18.5 12 18.5C8.3 18.5 5 16.5 2.5 12Z"/>
+    <circle cx="12" cy="12" r="2.8"/>
+  </symbol>
+  <symbol id="ic-logout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M10 4.5H6A2 2 0 0 0 4 6.5V17.5A2 2 0 0 0 6 19.5H10"/>
+    <path d="M15 8L19.5 12L15 16M19 12H9"/>
+  </symbol>
+  <symbol id="ic-sparkles" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 3L13.8 8.7L19.5 10.5L13.8 12.3L12 18L10.2 12.3L4.5 10.5L10.2 8.7Z"/>
+    <path d="M19 4V7M17.5 5.5H20.5M6 17V19.5M4.8 18.2H7.2"/>
+  </symbol>
+  <symbol id="ic-crown" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3.5 17.5L5.5 8L10 12.5L12 6.5L14 12.5L18.5 8L20.5 17.5Z"/>
+    <path d="M4.5 20H19.5"/>
+  </symbol>
+  <symbol id="ic-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M8 6.5H20M8 12H20M8 17.5H20M4 6.5H4.1M4 12H4.1M4 17.5H4.1"/>
+  </symbol>
+</svg>
+
+<div id="snowfall" class="no-print" aria-hidden="true"></div>
 <div class="app">
-  <div class="topbar">
-    <div class="logo">🎄 Regalo <span>Clave</span></div>
+  <div class="topbar no-print">
+    <div class="logo">
+      <svg class="ico ico-lg" aria-hidden="true"><use href="#ic-mail"/></svg>
+      <span>Cartas <em>Secretas</em></span>
+    </div>
     <div>
-      <button id="btn-account" type="button">👤 Entrar</button>
-      <button id="btn-how" type="button">¿Cómo funciona?</button>
+      <button id="btn-topbar-session" class="hidden" type="button">
+        <svg class="ico" aria-hidden="true"><use href="#ic-logout"/></svg> Salir
+      </button>
     </div>
   </div>
-  <div class="progress" id="progress"><i class="on"></i><i></i><i></i><i></i></div>
 
   <!-- 0 · Bienvenida -->
-  <section class="screen active" id="screen-welcome">
+  <section class="screen active no-print" id="screen-welcome">
     <div class="card center">
-      <div class="hero-emoji">🎁🎄✨</div>
-      <h1>El intercambio donde nadie sabe quién le regala</h1>
-      <p class="lead">Crea un grupo, cada persona recibe un <b>nombre clave secreto</b> (como Papá Noel o Gatito Mimado) y solo descubre el nombre clave de la persona a la que le va a regalar.</p>
-      <button class="btn" id="btn-go-create" type="button">🎄 Crear mi grupo</button>
-      <button class="btn green" id="btn-go-join" type="button">🔑 Unirme con un código</button>
-      <button class="btn ghost" id="btn-go-demo" type="button">Ver ideas de regalo</button>
-      <p class="small center" style="margin-top:14px">💡 Con una cuenta con correo vuelves a tus grupos desde cualquier teléfono. Sin cuenta, solo desde este navegador.</p>
+      <div class="hero-art">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><use href="#ic-hero-badge"/></svg>
+      </div>
+      <h1>Intercambio secreto de cartas navideñas</h1>
+      <p class="lead">Cada amigo recibe un <b>nombre clave secreto</b> y, al hacer el sorteo, descubre a quién le escribe junto con una <b>temática al azar</b>.</p>
+      <div id="resume-box" class="resume-box hidden">
+        <button class="btn gold" id="btn-resume" type="button">Continuar en mi grupo</button>
+        <button class="linklike" id="btn-forget-local" type="button">Entrar como otra persona</button>
+      </div>
+      <button class="btn" id="btn-go-create" type="button">
+        <svg class="ico" aria-hidden="true"><use href="#ic-tree"/></svg> Crear grupo de amigos
+      </button>
+      <button class="btn green" id="btn-go-join" type="button">
+        <svg class="ico" aria-hidden="true"><use href="#ic-mail"/></svg> Unirme con un código
+      </button>
+      <button class="btn ghost" id="btn-go-reenter" type="button">
+        <svg class="ico" aria-hidden="true"><use href="#ic-key"/></svg> Ya estoy en el grupo
+      </button>
     </div>
     <div class="card green">
-      <h2>¿Por qué con nombres clave?</h2>
-      <p>Porque el misterio es la mitad de la diversión. Nadie sabe quién le toca, nadie puede hacer trampa mirando la lista, y el día del intercambio cada regalo llega con una tarjeta firmada solo con el nombre clave.</p>
-      <p style="margin-top:10px"><span class="chip">🎅 Papá Noel</span><span class="chip red">🐱 Gatito Mimado</span><span class="chip gold">🦌 Rodolfo el Reno</span><span class="chip">🍪 Galleta de Jengibre</span></p>
+      <h2><svg class="ico" aria-hidden="true"><use href="#ic-sparkles"/></svg> ¿Cómo funciona?</h2>
+      <p>Nadie ve los nombres reales: solo nombres clave. Al sortear, cada quien descubre en privado a quién le toca y una temática divertida para preparar e imprimir su carta.</p>
+      <div class="rules-box" style="margin-top:12px">
+        <b><svg class="ico" aria-hidden="true"><use href="#ic-list"/></svg> Reglas de las cartas</b>
+        <ul class="rules-list">
+          <li>La carta debe tener el tono de felicitación navideña</li>
+          <li>Debe ser divertida</li>
+          <li>Debe ser llevada en físico, escrita a mano o impresa</li>
+          <li>Se sugiere añadir un dibujito</li>
+        </ul>
+      </div>
     </div>
-    <div class="adslot hidden" id="adslot-welcome"><b>Patrocinado</b></div>
   </section>
 
-  <!-- 1 · Crear / unirse -->
-  <section class="screen" id="screen-setup">
+  <!-- 1 · Crear / Unirse / Reentrar -->
+  <section class="screen no-print" id="screen-setup">
     <div class="card">
       <h2 id="setup-title">Crea tu grupo</h2>
+
       <div id="form-create">
         <label for="g-name">Nombre del grupo</label>
-        <input id="g-name" maxlength="60" placeholder="Ej. Intercambio familia Díaz">
-        <label for="g-organizer">Tu nombre (solo lo ve el organizador)</label>
+        <input id="g-name" maxlength="60" placeholder="Ej. Cartas navideñas del grupo">
+        <label for="g-date">Fecha del intercambio (opcional)</label>
+        <input id="g-date" type="date">
+        <label for="g-organizer">Tu nombre real (nadie más lo verá)</label>
         <input id="g-organizer" maxlength="40" placeholder="Ej. Ana">
-        <label>¿Qué te gusta? Toca tus gustos</label>
-        <div class="tag-picker" id="tags-create"></div>
-        <div class="row">
-          <div>
-            <label for="g-date">Fecha del intercambio</label>
-            <input id="g-date" type="date">
-          </div>
-          <div>
-            <label for="g-budget">Presupuesto (MXN)</label>
-            <input id="g-budget" type="number" min="0" placeholder="300">
-          </div>
-        </div>
-        <label for="g-type">¿Qué se intercambia?</label>
-        <select id="g-type">
-          <option value="ambos">Regalos y cartas</option>
-          <option value="regalos">Solo regalos</option>
-          <option value="cartas">Solo cartas</option>
-        </select>
-        <div class="toggle">
-          <span>🎁 Lista de deseos activada</span>
-          <label class="switch"><input type="checkbox" id="g-wishlist" checked><span class="slider"></span></label>
-        </div>
-        <button class="btn" id="btn-create" type="button">Crear grupo y recibir mi nombre clave</button>
+        <label for="g-pin">Tu clave secreta (4 a 20 caracteres, para volver a entrar)</label>
+        <input id="g-pin" type="password" maxlength="20" placeholder="Ej. pino24" autocomplete="new-password">
+        <button class="btn" id="btn-create" type="button">
+          <svg class="ico" aria-hidden="true"><use href="#ic-tree"/></svg> Crear grupo y recibir mi nombre clave
+        </button>
       </div>
+
       <div id="form-join" class="hidden">
         <label for="j-code">Código del grupo</label>
         <input id="j-code" maxlength="6" placeholder="Ej. 3NBKVD" style="text-transform:uppercase; letter-spacing:4px; font-weight:800;">
-        <label for="j-name">Tu nombre (solo lo ve el organizador)</label>
-        <input id="j-name" maxlength="40" placeholder="Ej. Mariana">
-        <label>¿Qué te gusta? Toca tus gustos</label>
-        <div class="tag-picker" id="tags-join"></div>
-        <button class="btn green" id="btn-join" type="button">Unirme y recibir mi nombre clave</button>
-        <p class="small" style="margin-top:12px">Al unirte recibirás tu nombre clave. Tu sesión queda guardada en este navegador; con una cuenta con correo puedes volver a entrar desde cualquier teléfono.</p>
+        <label for="j-name">Tu nombre real (nadie más lo verá)</label>
+        <input id="j-name" maxlength="40" placeholder="Ej. Carlos">
+        <label for="j-pin">Elige una clave secreta (4 a 20 caracteres)</label>
+        <input id="j-pin" type="password" maxlength="20" placeholder="Por si abres tu carta desde otro dispositivo" autocomplete="new-password">
+        <button class="btn green" id="btn-join" type="button">
+          <svg class="ico" aria-hidden="true"><use href="#ic-mail"/></svg> Unirme y recibir mi nombre clave
+        </button>
       </div>
+
+      <div id="form-reenter" class="hidden">
+        <p class="small">Entra desde cualquier teléfono o computadora para ver tu carta o imprimirla.</p>
+        <label for="r-code">Código del grupo</label>
+        <input id="r-code" maxlength="6" placeholder="Ej. 3NBKVD" style="text-transform:uppercase; letter-spacing:4px; font-weight:800;">
+        <label for="r-name">Tu nombre real (con el que te uniste)</label>
+        <input id="r-name" maxlength="40" placeholder="Ej. Carlos">
+        <label for="r-pin">Tu clave secreta</label>
+        <input id="r-pin" type="password" maxlength="20" placeholder="Tu clave de 4 a 20 caracteres" autocomplete="current-password">
+        <button class="btn" id="btn-reenter" type="button">
+          <svg class="ico" aria-hidden="true"><use href="#ic-key"/></svg> Entrar a mi grupo
+        </button>
+      </div>
+
       <button class="btn ghost" id="btn-back-welcome" type="button">← Atrás</button>
     </div>
   </section>
 
   <!-- 2 · Mi grupo -->
-  <section class="screen" id="screen-group">
+  <section class="screen no-print" id="screen-group">
     <div class="card">
       <h2 id="grp-name">Mi grupo</h2>
       <p id="grp-meta" class="small"></p>
-      <div class="codebox"><span>Código del grupo</span><b id="grp-code">······</b><button id="btn-copy-code" type="button">Copiar</button></div>
-      <button class="btn gold" id="btn-invite" type="button">📣 Invitar a mis amigos</button>
+      <div class="codebox">
+        <span>Código del grupo</span>
+        <b id="grp-code">······</b>
+        <button id="btn-copy-code" type="button"><svg class="ico" aria-hidden="true"><use href="#ic-copy"/></svg> Copiar</button>
+      </div>
+      <button class="btn gold" id="btn-invite" type="button">
+        <svg class="ico" aria-hidden="true"><use href="#ic-share"/></svg> Invitar a mis amigos
+      </button>
       <div id="my-codename-wrap">
-        <p class="small center" style="margin-top:14px">Tu nombre clave es</p>
+        <p class="small center" style="margin-top:14px">Tu nombre clave secreto es</p>
         <div class="codename" id="my-codename">···</div>
       </div>
+      <p class="small center" id="grp-wait-msg">Esperando a que el organizador haga el sorteo secreto...</p>
+      <button class="btn hidden" id="btn-go-letter-top" type="button">
+        <svg class="ico" aria-hidden="true"><use href="#ic-sparkles"/></svg> Ver mi sorteo y mi carta →
+      </button>
     </div>
+
     <div class="card green">
-      <h3>🎅 Quiénes ya están dentro</h3>
-      <p class="small" style="margin-bottom:6px">Solo se ven los nombres clave, nunca los nombres reales.</p>
+      <h3><svg class="ico" aria-hidden="true"><use href="#ic-users"/></svg> Amigos en el grupo</h3>
+      <p class="small" style="margin-bottom:6px">Solo se muestran los nombres clave.</p>
       <div id="participants"></div>
-      <button class="btn green" id="btn-next-wishes" type="button">Continuar a mi lista de deseos →</button>
     </div>
+
     <div class="card gold hidden" id="organizer-card">
-      <h3>⚙️ Configuración del organizador</h3>
-      <div class="toggle">
-        <span>🎁 Lista de deseos activada para el grupo</span>
-        <label class="switch"><input type="checkbox" id="org-wishlist"><span class="slider"></span></label>
+      <h3><svg class="ico" aria-hidden="true"><use href="#ic-crown"/></svg> Panel del organizador</h3>
+
+      <div id="org-pre-draw">
+        <details class="org-details" id="org-themes-details">
+          <summary id="org-themes-summary">Ver o editar temáticas (17)</summary>
+          <p class="small warn hidden" id="org-themes-warn">Hay menos temáticas que participantes: algunas podrían repetirse en el sorteo.</p>
+          <div id="org-themes-list" class="theme-list"></div>
+          <div id="org-themes-controls">
+            <label for="t-title">Agregar temática personalizada</label>
+            <div class="row">
+              <select id="t-icon" aria-label="Icono de la temática" style="max-width:78px; text-align:center;">
+                <option value="🎄">🎄</option>
+                <option value="💔">💔</option>
+                <option value="💸">💸</option>
+                <option value="🎶">🎶</option>
+                <option value="🦸">🦸</option>
+                <option value="🪶">🪶</option>
+                <option value="🙏">🙏</option>
+                <option value="🎭">🎭</option>
+                <option value="📋">📋</option>
+                <option value="⚖️">⚖️</option>
+                <option value="🖍️">🖍️</option>
+                <option value="🌮">🌮</option>
+                <option value="💅">💅</option>
+                <option value="💚">💚</option>
+                <option value="🎤">🎤</option>
+                <option value="🌎">🌎</option>
+                <option value="👞">👞</option>
+                <option value="🐍">🐍</option>
+                <option value="✨">✨</option>
+              </select>
+              <input id="t-title" maxlength="60" placeholder="Ej. Carta desde el polo sur">
+            </div>
+            <label for="t-prompt">Instrucción o toque divertido (opcional)</label>
+            <input id="t-prompt" maxlength="180" placeholder="Ej. Escríbela como si fueras un pingüino friolento">
+            <label for="t-example">Ejemplo corto (opcional)</label>
+            <input id="t-example" maxlength="200" placeholder="Ej. «¡Feliz Navidad desde el iglú, no traje abrigo!»">
+            <div class="row">
+              <button class="btn green" id="btn-add-theme" type="button">+ Agregar</button>
+              <button class="btn ghost" id="btn-reset-themes" type="button">Restaurar lista</button>
+            </div>
+          </div>
+        </details>
+
+        <button class="btn" id="btn-draw" type="button">
+          <svg class="ico" aria-hidden="true"><use href="#ic-shuffle"/></svg> Hacer el sorteo secreto
+        </button>
+        <button class="btn ghost hidden" id="btn-draw-demo" type="button">
+          <svg class="ico" aria-hidden="true"><use href="#ic-sparkles"/></svg> Simular sorteo de prueba (solo local)
+        </button>
+        <p class="small" style="margin-top:8px">Se necesitan al menos 3 amigos. Nadie se escribe a sí mismo y cada persona recibe una temática al azar.</p>
       </div>
-      <button class="btn" id="btn-draw" type="button">🎲 Hacer el sorteo secreto</button>
-      <p class="small" style="margin-top:8px">Se necesitan al menos 3 participantes. Nadie se regala a sí mismo.</p>
-      <p class="small hidden" id="org-guest-note" style="margin-top:8px">Eres organizador como invitado: estos controles viven solo en este dispositivo. <button class="linklike" id="btn-org-account" type="button">Crea tu cuenta</button> para no perderlos.</p>
+
+      <div id="org-backup" class="hidden">
+        <p class="small">Solo muestra <b>nombres clave y temáticas</b>, por si alguien olvida su contraseña y necesita recordar qué le tocó.</p>
+        <button class="btn ghost" id="btn-toggle-backup" type="button">
+          <svg class="ico" aria-hidden="true"><use href="#ic-eye"/></svg> Ver asignaciones y temáticas (solo nombres clave)
+        </button>
+        <div id="org-pairings-list" class="pairing-list hidden"></div>
+      </div>
     </div>
-    <div class="adslot hidden" id="adslot-group"><b>Patrocinado</b></div>
   </section>
 
-  <!-- 3 · Deseos -->
-  <section class="screen" id="screen-wishes">
-    <div class="card">
-      <h2>🎁 Mi lista de deseos</h2>
-      <p id="wishes-note">Tu amigo secreto verá esta lista y sabrá qué regalarte, sin saber quién eres.</p>
-      <div id="wishes-off" class="hidden"><p>La lista de deseos está desactivada en este grupo. Pídele al organizador que la active en la configuración.</p></div>
-      <div id="wishes-on">
-        <label for="w-text">¿Qué te gustaría recibir?</label>
-        <input id="w-text" maxlength="120" placeholder="Ej. Una taza bonita, un libro...">
-        <div class="row">
-          <div><label for="w-price">Precio aprox.</label><input id="w-price" maxlength="30" placeholder="$250"></div>
-          <div><label for="w-link">Enlace (opcional)</label><input id="w-link" maxlength="300" placeholder="https://..."></div>
+  <!-- 3 · Sorteo, Revelación, Carta y Sobre Imprimible -->
+  <section class="screen" id="screen-letter">
+    <div id="letter-ready">
+      <div class="card center no-print" id="reveal-card">
+        <h2><svg class="ico" aria-hidden="true"><use href="#ic-sparkles"/></svg> Tu misión navideña</h2>
+        <p class="small" id="reveal-subtitle">Toca la tarjeta para revelar en privado a quién le escribes y qué temática te tocó.</p>
+        <div class="flip" id="flip">
+          <div class="flip-inner">
+            <div class="flip-face flip-front">
+              <svg class="flip-emblem" viewBox="0 0 64 64" aria-hidden="true"><use href="#ic-hero-badge"/></svg>
+              <b>Toca para revelar</b>
+              <span class="small" style="color:rgba(255,255,255,.88); margin-top:4px;">Solo tú estás viendo esto</span>
+            </div>
+            <div class="flip-face flip-back">
+              <span>Te toca escribirle a</span>
+              <div class="who" id="reveal-who">···</div>
+              <span class="theme-badge" id="reveal-theme-badge">Temática</span>
+            </div>
+          </div>
         </div>
-        <button class="btn" id="btn-add-wish" type="button">Agregar a mi lista</button>
-        <div id="my-wishes" style="margin-top:14px"></div>
+        <div id="reveal-details" class="hidden" style="text-align:left; margin-top:12px;">
+          <div class="mission-box">
+            <b id="reveal-theme-title">Temática</b>
+            <p class="small" id="reveal-theme-prompt"></p>
+            <ul class="examples-list hidden" id="reveal-theme-examples"></ul>
+          </div>
+          <div class="rules-box" id="reveal-rules-box">
+            <b><svg class="ico" aria-hidden="true"><use href="#ic-list"/></svg> Reglas de tu carta</b>
+            <ul class="rules-list" id="reveal-rules"></ul>
+          </div>
+        </div>
       </div>
-      <div class="row">
-        <button class="btn ghost" id="btn-back-group" type="button">← Al grupo</button>
-        <button class="btn green" id="btn-next-draw" type="button">Ir al sorteo →</button>
+
+      <div class="card gold no-print hidden" id="letter-controls">
+        <h3><svg class="ico" aria-hidden="true"><use href="#ic-mail"/></svg> Prepara tu carta</h3>
+        <p class="small">La temática no se imprime en la carta para mantener el suspenso hasta que la lean. El destinatario «Para:» siempre aparece visible.</p>
+
+        <div class="tabs" style="margin-top:12px;">
+          <button type="button" class="tab-btn active" id="mode-written">
+            <svg class="ico" aria-hidden="true"><use href="#ic-pen"/></svg> Escribir carta
+          </button>
+          <button type="button" class="tab-btn" id="mode-blank">
+            <svg class="ico" aria-hidden="true"><use href="#ic-file"/></svg> Hoja en blanco
+          </button>
+        </div>
+
+        <label>Estilo navideño (8 diseños con marco, título y marca de agua)</label>
+        <div class="style-pills" id="style-pills">
+          <button type="button" class="style-pill active" data-style="classic">
+            <span class="style-swatch sw-classic"><i></i></span><span>Clásica</span>
+          </button>
+          <button type="button" class="style-pill" data-style="candy">
+            <span class="style-swatch sw-candy"><i></i></span><span>Caramelo</span>
+          </button>
+          <button type="button" class="style-pill" data-style="snow">
+            <span class="style-swatch sw-snow"><i></i></span><span>Noche Nevada</span>
+          </button>
+          <button type="button" class="style-pill" data-style="vintage">
+            <span class="style-swatch sw-vintage"><i></i></span><span>Postal Vintage</span>
+          </button>
+          <button type="button" class="style-pill" data-style="pine">
+            <span class="style-swatch sw-pine"><i></i></span><span>Bosque Pino</span>
+          </button>
+          <button type="button" class="style-pill" data-style="starlight">
+            <span class="style-swatch sw-starlight"><i></i></span><span>Estrellas</span>
+          </button>
+          <button type="button" class="style-pill" data-style="ginger">
+            <span class="style-swatch sw-ginger"><i></i></span><span>Jengibre</span>
+          </button>
+          <button type="button" class="style-pill" data-style="gala">
+            <span class="style-swatch sw-gala"><i></i></span><span>Gala Dorada</span>
+          </button>
+        </div>
+
+        <div id="title-field-wrap">
+          <label for="l-title">Título de la carta (opcional)</label>
+          <input id="l-title" maxlength="80" placeholder="Se usa el título del diseño si lo dejas vacío">
+        </div>
+
+        <div id="editor-written">
+          <label for="l-greeting">Saludo</label>
+          <input id="l-greeting" maxlength="120" placeholder="Ej. Querido/a Gatito Mimado,">
+          <label for="l-body">Mensaje de tu carta <span class="small" id="l-count" style="font-weight:400; float:right;">0 / 4000</span></label>
+          <textarea id="l-body" rows="7" maxlength="4000" placeholder="Escribe aquí tu carta siguiendo tu temática al azar..."></textarea>
+          <div class="row">
+            <div>
+              <label for="l-closing">Despedida</label>
+              <input id="l-closing" maxlength="120" placeholder="Ej. Con cariño navideño,">
+            </div>
+            <div>
+              <label for="l-signature">Firma (tu nombre clave)</label>
+              <input id="l-signature" maxlength="80" placeholder="Ej. Tu amigo secreto">
+            </div>
+          </div>
+          <div class="row">
+            <button class="btn green" id="btn-save-letter" type="button">
+              <svg class="ico" aria-hidden="true"><use href="#ic-save"/></svg> Guardar borrador
+            </button>
+            <button class="btn" id="btn-print-written" type="button">
+              <svg class="ico" aria-hidden="true"><use href="#ic-printer"/></svg> Imprimir / PDF
+            </button>
+          </div>
+        </div>
+
+        <div id="editor-blank" class="hidden">
+          <p class="small" style="margin-top:8px;">Imprime la hoja navideña decorada con renglones limpios para escribir tu carta a mano y añadir un dibujito.</p>
+          <div class="check-row" style="margin-top:8px;">
+            <label><input type="checkbox" id="opt-blank-salutation" checked> Incluir renglón para saludo y firma</label>
+          </div>
+          <button class="btn" id="btn-print-blank" type="button">
+            <svg class="ico" aria-hidden="true"><use href="#ic-printer"/></svg> Imprimir hoja en blanco / PDF
+          </button>
+        </div>
+
+        <button class="btn ghost" id="btn-back-group" type="button">← Volver al grupo</button>
       </div>
-    </div>
-    <div class="card gold">
-      <h3>🛍️ ¡Mira esto!</h3>
-      <p class="small" style="margin-bottom:10px">Sugerencias con foto, precio y descripción. Toca "Agregar a mi lista" y tu amigo secreto sabrá qué regalarte.</p>
-      <div id="ideas" class="product-grid"></div>
+
+      <div id="letter-preview-wrap" class="hidden">
+        <p class="small center no-print" id="preview-caption" style="color:rgba(255,255,255,.88); margin-bottom:8px;">Vista previa lista para imprimir (carta / PDF)</p>
+
+        <!-- Vista previa imprimible: Carta -->
+        <article id="printable-letter" class="letter-sheet theme-classic" aria-label="Carta navideña imprimible">
+          <div class="letter-inner">
+            <div class="letter-watermark" id="pl-watermark" aria-hidden="true"></div>
+            <div class="letter-corners" id="pl-corners" aria-hidden="true"></div>
+            <div class="letter-ornament-top" id="pl-ornament-top" aria-hidden="true"></div>
+            <header class="letter-header">
+              <div class="letter-kicker" id="pl-kicker">CORREO NAVIDEÑO SECRETO</div>
+              <h2 class="letter-title" id="pl-group-title">¡Feliz Navidad!</h2>
+              <div class="letter-date" id="pl-date"></div>
+            </header>
+
+            <div class="letter-recipient">
+              <span>Para:</span> <strong id="pl-recipient">···</strong>
+            </div>
+
+            <div class="letter-written" id="pl-written-content">
+              <p class="pl-greeting" id="pl-greeting"></p>
+              <div class="pl-body" id="pl-body"></div>
+              <div class="pl-sign-block">
+                <p class="pl-closing" id="pl-closing"></p>
+                <p class="pl-signature" id="pl-signature"></p>
+              </div>
+            </div>
+
+            <div class="letter-blank hidden" id="pl-blank-content">
+              <div class="blank-salutation" id="pl-blank-top"><span>Querido/a ···,</span></div>
+              <div class="blank-lines" id="pl-blank-lines"></div>
+              <div class="blank-signature" id="pl-blank-bottom"><span>Con cariño, _________________________</span></div>
+            </div>
+
+            <div class="letter-ornament-bottom" id="pl-ornament-bottom" aria-hidden="true"></div>
+            <footer class="letter-footer" id="pl-footer">✦ Intercambio secreto de cartas navideñas ✦</footer>
+          </div>
+        </article>
+      </div>
     </div>
   </section>
 
-  <!-- 4 · Sorteo -->
-  <section class="screen" id="screen-draw">
-    <div class="card center">
-      <div class="hero-emoji">🎲</div>
-      <h2>El sorteo secreto</h2>
-      <p id="draw-status">El organizador aún no hace el sorteo. Cuando esté listo, aquí revelarás a quién te toca regalar.</p>
-      <button class="btn hidden" id="btn-reveal" type="button">✨ Revelar mi amigo secreto</button>
-      <button class="btn ghost" id="btn-back-wishes" type="button">← A mi lista de deseos</button>
-    </div>
-    <div class="card green">
-      <h3>🎅 Participantes</h3>
-      <div id="draw-participants"></div>
-    </div>
-  </section>
-
-  <p class="footer">Hecho con 🎄 por Regalo Clave · Los nombres clave mantienen el misterio: solo el servidor sabe quién es quién.<br>¿Tienes un grupo? Entra con su código, es gratis.</p>
-</div>
-
-<!-- Pantalla emergente: cómo funciona -->
-<div class="sheet" id="sheet-how">
-  <div class="sheet-box">
-    <div class="sheet-grip"></div>
-    <button class="sheet-close" data-close type="button">✕</button>
-    <h2>¿Cómo funciona?</h2>
-    <ol class="steps">
-      <li><div><b>Crea tu grupo</b><p>Ponle nombre, fecha y presupuesto. Tú eres el organizador.</p></div></li>
-      <li><div><b>Comparte el código</b><p>Tus amigos entran con el código y cada uno recibe un nombre clave secreto.</p></div></li>
-      <li><div><b>Armen su lista de deseos</b><p>Si está activada, cada quien anota qué le gustaría recibir.</p></div></li>
-      <li><div><b>Sorteo secreto</b><p>El organizador hace el sorteo y cada quien revela en privado a qué nombre clave le regala.</p></div></li>
-    </ol>
-    <button class="btn" data-close type="button">¡Entendido!</button>
-  </div>
+  <p class="footer no-print">Hecho con cariño navideño para nuestro intercambio secreto de cartas.</p>
 </div>
 
 <!-- Pantalla emergente: invitación -->
-<div class="sheet" id="sheet-invite">
+<div class="sheet no-print" id="sheet-invite">
   <div class="sheet-box">
     <div class="sheet-grip"></div>
     <button class="sheet-close" data-close type="button">✕</button>
-    <h2>📣 Invita a tu grupo</h2>
-    <p>Comparte este mensaje con tus amigos:</p>
+    <h2><svg class="ico" aria-hidden="true"><use href="#ic-share"/></svg> Invita a tus amigos</h2>
+    <p>Comparte este mensaje por WhatsApp o donde platiquen:</p>
     <div class="card" style="margin-top:12px; background:#f7f1e3; box-shadow:none;">
       <p id="invite-text" style="color:var(--ink); white-space:pre-line;"></p>
     </div>
-    <button class="btn" id="btn-copy-invite" type="button">Copiar invitación</button>
+    <button class="btn" id="btn-copy-invite" type="button">
+      <svg class="ico" aria-hidden="true"><use href="#ic-copy"/></svg> Copiar invitación
+    </button>
   </div>
 </div>
 
-<!-- Pantalla emergente: nombre clave al unirse -->
-<div class="sheet" id="sheet-codename">
+<!-- Pantalla emergente: nombre clave al crear/unirse -->
+<div class="sheet no-print" id="sheet-codename">
   <div class="sheet-box">
     <div class="sheet-grip"></div>
-    <h2 class="center">🎉 ¡Ya estás dentro!</h2>
+    <h2 class="center">¡Ya estás dentro!</h2>
     <p class="center">Tu nombre clave secreto es</p>
     <div class="codename" id="sheet-codename-value">···</div>
-    <p class="center small" id="sheet-codename-note">Tu sesión quedó guardada en este navegador.</p>
-    <button class="btn gold" id="btn-sheet-account" type="button">👤 Crear mi cuenta gratis</button>
-    <button class="btn" data-close type="button">Lo tengo, ¡vamos!</button>
+    <p class="center small" id="sheet-codename-note">Recuerda tu nombre y tu clave secreta: con ellos podrás entrar desde tu compu cuando quieras imprimir tu carta.</p>
+    <button class="btn" data-close type="button">¡Listo, vamos al grupo!</button>
   </div>
 </div>
 
-<!-- Pantalla emergente: cuenta -->
-<div class="sheet" id="sheet-account">
-  <div class="sheet-box">
-    <div class="sheet-grip"></div>
-    <button class="sheet-close" data-close type="button">✕</button>
-    <h2>👤 Mi cuenta</h2>
-    <div id="account-out">
-      <div id="form-login">
-        <label for="a-email">Correo electrónico</label>
-        <input id="a-email" type="email" maxlength="80" placeholder="tucorreo@ejemplo.com" autocomplete="email">
-        <label for="a-password">Contraseña</label>
-        <input id="a-password" type="password" maxlength="80" placeholder="Tu contraseña" autocomplete="current-password">
-        <button class="btn" id="btn-login" type="button">Entrar</button>
-        <p class="small center" style="margin-top:12px"><button class="linklike" id="btn-show-forgot" type="button">¿Olvidaste tu contraseña?</button></p>
-        <p class="small center" style="margin-top:12px">¿No tienes cuenta? <button class="linklike" id="btn-show-register" type="button">Crear una gratis</button></p>
-      </div>
-      <div id="form-forgot" class="hidden">
-        <p class="small">Te enviamos un enlace a tu correo para elegir una contraseña nueva.</p>
-        <label for="a-forgot-email">Correo electrónico</label>
-        <input id="a-forgot-email" type="email" maxlength="80" placeholder="tucorreo@ejemplo.com" autocomplete="email">
-        <button class="btn" id="btn-send-reset" type="button">Enviar enlace</button>
-        <p class="small center" style="margin-top:12px"><button class="linklike" id="btn-back-login" type="button">Volver a entrar</button></p>
-      </div>
-      <div id="form-register" class="hidden">
-        <label for="a-name">Tu nombre</label>
-        <input id="a-name" maxlength="40" placeholder="Ej. Ana">
-        <label for="a-email-reg">Correo electrónico</label>
-        <input id="a-email-reg" type="email" maxlength="80" placeholder="tucorreo@ejemplo.com" autocomplete="email">
-        <label for="a-password-reg">Contraseña (mínimo 6 caracteres)</label>
-        <input id="a-password-reg" type="password" maxlength="80" placeholder="Elige una contraseña" autocomplete="new-password">
-        <button class="btn green" id="btn-register" type="button">Crear mi cuenta</button>
-        <p class="small center" style="margin-top:12px">¿Ya tienes cuenta? <button class="linklike" id="btn-show-login" type="button">Entrar</button></p>
-      </div>
-      <p class="small center" style="margin-top:16px">Puedes seguir sin cuenta: todo funciona, pero si cambias de teléfono o borras los datos del navegador no podrás volver a tus grupos.</p>
-    </div>
-    <div id="account-in" class="hidden">
-      <p class="small">Sesión iniciada como</p>
-      <p style="font-weight:800; color:var(--pine-dark); margin-bottom:10px" id="account-email"></p>
-      <h3>🎄 Mis grupos</h3>
-      <div id="account-groups"></div>
-      <h3 style="margin-top:18px">🔑 Cambiar contraseña</h3>
-      <label for="a-current">Contraseña actual</label>
-      <input id="a-current" type="password" maxlength="80" autocomplete="current-password">
-      <label for="a-new">Contraseña nueva</label>
-      <input id="a-new" type="password" maxlength="80" autocomplete="new-password">
-      <button class="btn gold" id="btn-change-password" type="button">Cambiar contraseña</button>
-      <button class="btn ghost" id="btn-logout" type="button">Cerrar sesión</button>
-    </div>
-  </div>
-</div>
-
-<!-- Pantalla emergente: revelación -->
-<div class="sheet" id="sheet-reveal">
-  <div class="sheet-box">
-    <div class="sheet-grip"></div>
-    <button class="sheet-close" data-close type="button">✕</button>
-    <h2 class="center">✨ Tu amigo secreto es...</h2>
-    <p class="center small">Toca la tarjeta para revelarlo. Solo tú estás viendo esto.</p>
-    <div class="flip" id="flip">
-      <div class="flip-inner">
-        <div class="flip-face flip-front"><div class="big">🎁</div><b>Toca para revelar</b></div>
-        <div class="flip-face flip-back"><span>Te toca regalarle a</span><div class="who" id="reveal-who">···</div><span id="reveal-budget" class="small"></span></div>
-      </div>
-    </div>
-    <div id="reveal-wishlist"></div>
-    <div id="reveal-ideas"></div>
-    <button class="btn gold" id="btn-ideas-from-reveal" type="button">💡 Ver ¡Mira esto!</button>
-  </div>
-</div>
-
-<!-- Pantalla emergente: ideas -->
-<div class="sheet" id="sheet-ideas">
-  <div class="sheet-box">
-    <div class="sheet-grip"></div>
-    <button class="sheet-close" data-close type="button">✕</button>
-    <h2>💡 ¡Mira esto!</h2>
-    <p class="small" style="margin-bottom:12px">Ideas con foto, precio y descripción. Agrégalas a tu lista de deseos para que tu amigo secreto sepa qué regalarte.</p>
-    <div id="ideas-full"></div>
-  </div>
-</div>
-
-<!-- Pantalla emergente: restablecer contraseña -->
-<div class="sheet" id="sheet-reset">
-  <div class="sheet-box">
-    <div class="sheet-grip"></div>
-    <h2 class="center">🔑 Nueva contraseña</h2>
-    <p class="small center">Elige una contraseña nueva para tu cuenta.</p>
-    <label for="r-password">Contraseña nueva (mínimo 6 caracteres)</label>
-    <input id="r-password" type="password" maxlength="80" autocomplete="new-password">
-    <button class="btn" id="btn-do-reset" type="button">Guardar contraseña</button>
-  </div>
-</div>
-
-<div class="toast" id="toast"></div>
+<div class="toast no-print" id="toast"></div>
 <script src="app.js"></script>
 </body>
 </html>

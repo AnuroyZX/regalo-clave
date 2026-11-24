@@ -1,25 +1,257 @@
-// API del intercambio de regalos — Regalo Clave
-// Grupos reales guardados en Netlify Blobs. El servidor solo revela a cada
-// persona su propio amigo secreto: las parejas nunca salen en la vista pública.
-// Cuentas con correo + sesiones persistentes: con cuenta vuelves a tus grupos
-// desde cualquier dispositivo; sin cuenta eres invitado y solo tu sesión en
-// este navegador te identifica (si la pierdes, no hay recuperación).
-// Los códigos personales ya no existen: la sesión es tu identidad.
+// API del intercambio secreto de cartas navideñas — Cartas Secretas
+// Grupos privados para amigos guardados en Netlify Blobs.
+// Nadie ve nombres reales: solo nombres clave y temáticas al azar.
 import { getStore } from "@netlify/blobs";
-import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 
-const CODENAMES = [
-  "Papá Noel", "Gatito Mimado", "Rodolfo el Reno", "Duende Travieso",
-  "Copo de Nieve", "Galleta de Jengibre", "Muñeco de Nieve", "Reno Veloz",
-  "Estrella Fugaz", "Campanita Alegre", "Trineo Mágico", "Rey Mago",
-  "Nochebuena", "Bastón de Caramelo", "Pino Nevado", "Ángel de la Guarda",
-  "Zorro Astuto", "Búho Sabio", "Panda Perezoso", "Koala Dormilón",
-  "Pingüino Elegante", "León Valiente", "Mapache Curioso", "Conejito Saltarín",
-  "Osito Cariñoso", "Loro Parlanchín", "Ardilla Veloz", "Taco al Pastor",
-  "Churro Dulce", "Elote Loco", "Tamal Caliente", "Pan Dulce",
-  "Chocolate Abuelita", "Café de Olla", "Flan Casero", "Pozole Caliente",
-  "Quesadilla Dorada", "Atole Calientito", "Rosca de Reyes", "Calcetín Sorpresa",
+const CODENAME_SUBJECTS = [
+  { label: "Papá Noel", g: "m" },
+  { label: "Reno", g: "m" },
+  { label: "Duende", g: "m" },
+  { label: "Muñeco de Nieve", g: "m" },
+  { label: "Pingüino", g: "m" },
+  { label: "Oso Polar", g: "m" },
+  { label: "Cascanueces", g: "m" },
+  { label: "Elfo", g: "m" },
+  { label: "Trineo", g: "m" },
+  { label: "Pino Navideño", g: "m" },
+  { label: "Bastón de Caramelo", g: "m" },
+  { label: "Copo de Nieve", g: "m" },
+  { label: "Cascabel", g: "m" },
+  { label: "Ángel Navideño", g: "m" },
+  { label: "Calcetín", g: "m" },
+  { label: "Regalito", g: "m" },
+  { label: "Buñuelo", g: "m" },
+  { label: "Ponche", g: "m" },
+  { label: "Rey Mago", g: "m" },
+  { label: "Grinch", g: "m" },
+  { label: "Galleta de Jengibre", g: "f" },
+  { label: "Estrella Fugaz", g: "f" },
+  { label: "Campanita", g: "f" },
+  { label: "Esfera", g: "f" },
+  { label: "Piñata", g: "f" },
+  { label: "Nochebuena", g: "f" },
+  { label: "Bota Navideña", g: "f" },
+  { label: "Renita", g: "f" },
+  { label: "Duendecilla", g: "f" },
+  { label: "Chimenea", g: "f" },
 ];
+
+const CODENAME_ADJECTIVES = [
+  { m: "Dormilón", f: "Dormilona" },
+  { m: "Chismoso", f: "Chismosa" },
+  { m: "Apapachable", f: "Apapachable" },
+  { m: "Dramático", f: "Dramática" },
+  { m: "Tragón", f: "Tragona" },
+  { m: "Friolento", f: "Friolenta" },
+  { m: "Travieso", f: "Traviesa" },
+  { m: "Pachoncito", f: "Pachoncita" },
+  { m: "Bailador", f: "Bailadora" },
+  { m: "Cantador", f: "Cantadora" },
+  { m: "Consentido", f: "Consentida" },
+  { m: "Torpecito", f: "Torpecita" },
+  { m: "Despistado", f: "Despistada" },
+  { m: "Coqueto", f: "Coqueta" },
+  { m: "Mimoso", f: "Mimosa" },
+  { m: "Risueño", f: "Risueña" },
+  { m: "Curioso", f: "Curiosa" },
+  { m: "Soñador", f: "Soñadora" },
+  { m: "Abrazador", f: "Abrazadora" },
+  { m: "Chistoso", f: "Chistosa" },
+  { m: "Juguetón", f: "Juguetona" },
+  { m: "Enredado", f: "Enredada" },
+  { m: "Empiyamado", f: "Empiyamada" },
+  { m: "Pispireto", f: "Pispireta" },
+  { m: "Glotón", f: "Glotona" },
+  { m: "Tierno", f: "Tierna" },
+  { m: "Sonriente", f: "Sonriente" },
+  { m: "Acurrucado", f: "Acurrucada" },
+  { m: "Brilloso", f: "Brillosa" },
+  { m: "Aventurero", f: "Aventurera" },
+];
+
+const DEFAULT_THEMES = [
+  {
+    id: "rogar-ex",
+    icon: "💔",
+    title: "Como si fueras a rogar a tu ex",
+    prompt: "Felicita la Navidad con drama romántico, nostalgia exagerada y súplicas de «dame otra oportunidad».",
+    examples: [
+      "«Sé que cometí errores este año, pero bajo el muérdago todo puede volver a empezar… ¡Feliz Navidad, aún guardo tu suéter!»",
+      "«No te escribo para molestar, solo para desearte Feliz Navidad y recordarte que nadie te va a recalentar el pavo como yo.»",
+    ],
+  },
+  {
+    id: "deben-dinero",
+    icon: "💸",
+    title: "Como si te debieran dinero",
+    prompt: "Desea felices fiestas con cariño, pero lanzando indirectas clarísimas de que ya urge que te paguen.",
+    examples: [
+      "«¡Feliz Navidad! Que Santa te traiga mucha paz, salud y sobre todo solvencia económica para los $500 de agosto.»",
+      "«Te deseo un próspero Año Nuevo… bien próspero, eh, a ver si con el aguinaldo ya nos ponemos a mano. ¡Abrazos!»",
+    ],
+  },
+  {
+    id: "villancico",
+    icon: "🎶",
+    title: "En forma de villancico",
+    prompt: "Escribe tu felicitación con ritmo y rima de canción navideña clásica (¡que se pueda cantar!).",
+    examples: [
+      "«Campana sobre campana, y sobre campana una, ¡que tengas gran Navidad y el año sea una fortuna!»",
+      "«Pero mira cómo brindan los amigos por allá, brindan y brindan y vuelven a brindar… ¡Feliz Navidad!»",
+    ],
+  },
+  {
+    id: "superheroe",
+    icon: "🦸",
+    title: "Con personalidad de superhéroe",
+    prompt: "Habla con épica heroica, como si estuvieras salvando la Navidad desde la cima de un edificio.",
+    examples: [
+      "«¡Ciudadano ejemplar! Aunque el frío amenace la metrópoli, mi deber es asegurarte una Navidad invencible. ¡Hacia el brindis y más allá!»",
+      "«Con gran espíritu navideño viene una gran responsabilidad: ¡disfruta el recalentado, héroe de la noche!»",
+    ],
+  },
+  {
+    id: "rimbombante",
+    icon: "🪶",
+    title: "Con palabras rimbombantes y aterciopeladas",
+    prompt: "Usa vocabulario elegantísimo, poético, exageradamente culto y sedoso para desear Feliz Navidad.",
+    examples: [
+      "«Excelsa y luminosa alma: que el fulgor invernal colme tu morada de inefable júbilo y ventura perenne en esta efeméride decembrina.»",
+      "«Recibe, oh distinguido ser, mis más aterciopelados parabienes bajo la bóveda celeste de la Nochebuena.»",
+    ],
+  },
+  {
+    id: "pedir-dinero",
+    icon: "🙏",
+    title: "Como si fueras a pedir dinero",
+    prompt: "Felicita la Navidad halagando mucho al destinatario mientras tanteas terreno para pedir un préstamo.",
+    examples: [
+      "«¡Feliz Navidad a la persona más generosa, guapa y económicamente estable que conozco! Oye, por cierto, ¿te cayó bien el aguinaldo?»",
+      "«Que Dios te bendiga en estas fiestas y te multiplique todo… y ya encarrerados, ¿no tendrás unos pesitos que te sobren hasta la quincena?»",
+    ],
+  },
+  {
+    id: "despedida-dramatica",
+    icon: "🎭",
+    title: "Como despedida dramática",
+    prompt: "Escribe como si estuvieras partiendo en un tren bajo la lluvia hacia un destino incierto, deseando Feliz Navidad.",
+    examples: [
+      "«Cuando leas estas líneas, mi trineo ya habrá cruzado el horizonte… no llores por mí, solo brinda y ten una Feliz Navidad.»",
+      "«El destino me llama lejos de la posada, pero recuerda siempre que, incluso en la distancia, te deseo un próspero Año Nuevo.»",
+    ],
+  },
+  {
+    id: "rrhh-despido",
+    icon: "📋",
+    title: "Como si fueras RRHH y despidieras a alguien",
+    prompt: "Felicita la Navidad con la amabilidad fría y corporativa de Recursos Humanos anunciando una «reestructuración».",
+    examples: [
+      "«Agradecemos profundamente tus aportes durante el ejercicio 2026; a partir del 25 de diciembre te deseamos mucho éxito en tus futuros proyectos navideños.»",
+      "«Tras una evaluación integral de tu espíritu festivo, hemos decidido desearte Feliz Navidad. Favor de entregar tus esferas al salir.»",
+    ],
+  },
+  {
+    id: "corporativo-legal",
+    icon: "⚖️",
+    title: "Como documento técnico, legal o corporativo",
+    prompt: "Redacta la felicitación con cláusulas, incisos, anexos o especificaciones técnicas.",
+    examples: [
+      "«CLÁUSULA PRIMERA: La parte emisora otorga a la parte receptora el derecho irrevocable de gozar una Feliz Navidad y 365 días de prosperidad.»",
+      "«Versión 2026.12 — Se notifica la liberación oficial del paquete “Felices Fiestas”, compatible con pavo, ponche y cero estrés.»",
+    ],
+  },
+  {
+    id: "nino-5",
+    icon: "🖍️",
+    title: "Como niño de 5 años",
+    prompt: "Usa inocencia total, emoción desbordada, frases cortitas y ocurrencias de niño chiquito.",
+    examples: [
+      "«Hola!! Ya casi biene Santa y yo me porte casi bien!! Te deceo mucha nabidad y muchos dulces y que te traigan un dinosaurio!!»",
+      "«Me gusta mucho la Navidad porque hay luces y piñata y espero que comas mucho pastel. ¡Feliz Navidad!»",
+    ],
+  },
+  {
+    id: "chilango-naco",
+    icon: "🌮",
+    title: "Como chilango naco",
+    prompt: "Llena la felicitación de barrio, buena vibra y modismos chilangos súper callejeros y divertidos.",
+    examples: [
+      "«¡Qué transa, carnal! Ya se armó la pachanga navideña, pásala chido con tu banda y que no falte el ponchecito con piquete, ¿o qué?»",
+      "«¡Cámara, mi rey! Te mando un abrazote bien machín en esta Navidad, que te caiga puro varo y cero broncas el año que viene.»",
+    ],
+  },
+  {
+    id: "fresa",
+    icon: "💅",
+    title: "Como persona fresa",
+    prompt: "Escribe súper «o sea, mega bien», con tono fresa exagerado deseando una Navidad top.",
+    examples: [
+      "«¡O sea, jelou! Tipo que te deseo una Navidad súper mega top, cero estrés, full buena vibra y puro brillar este año, ¿sabes?»",
+      "«Literal, eres lo máximo, qué oso si no te deseaba Felices Fiestas. ¡Pásala increíble en la cena, cero básico!»",
+    ],
+  },
+  {
+    id: "grinch",
+    icon: "💚",
+    title: "Como si fueras el Grinch",
+    prompt: "Empieza quejándote del ruido, las luces y los villancicos, pero termina deseando Feliz Navidad a regañadientes.",
+    examples: [
+      "«Detesto los villancicos, detesto el brillo y detesto el ruido… pero supongo que tú me caes bien, así que ¡feliz lo-que-sea navideño!»",
+      "«Mi corazón creció exactamente medio milímetro hoy solo para desearte una Feliz Navidad. No te acostumbres.»",
+    ],
+  },
+  {
+    id: "rap",
+    icon: "🎤",
+    title: "Escribe un rap (y elige una base)",
+    prompt: "Compón una rima navideña con flow e indica arriba qué base o beat imaginar al leerla (ej. boom bap, trap, reggaetón viejo).",
+    examples: [
+      "«(Base: Boom Bap 90 BPM) Yo, llegó diciembre con frío en la ciudad / traigo este flow pa’ desearte Feliz Navidad / que suba la alegría y baje la ansiedad, ¡yeah!»",
+      "«(Base: Trap navideño) Luces en el pino, ponche en el vaso / te deseo un año lleno de puro golazo, ¡prrr!»",
+    ],
+  },
+  {
+    id: "spanglish",
+    icon: "🌎",
+    title: "En spanglish",
+    prompt: "Mezcla español e inglés en casi cada frase para dar una felicitación súper navideña.",
+    examples: [
+      "«OMG, happy Navidad! Espero que tengas un súper cozy December con mucho ponche, good vibes y zero drama en el New Year.»",
+      "«Te mando un big abrazo para esta Christmas, ojalá Santa haga un upgrade a tus regalos. ¡Enjoy the fiesta!»",
+    ],
+  },
+  {
+    id: "lambiscon",
+    icon: "👞",
+    title: "Como empleado lambiscón",
+    prompt: "Adula descaradamente al destinatario como si fuera el jefe supremo del universo y quisieras un aumento.",
+    examples: [
+      "«¡Feliz Navidad a la mente más brillante, líder indiscutible y luz que guía nuestras vidas! (Por cierto, qué impecable se ve hoy).»",
+      "«Es un honor inmerecido desearle Felices Fiestas; si Santa tuviera la mitad de su visión y carisma, entregaría regalos en noviembre.»",
+    ],
+  },
+  {
+    id: "amiga-envidiosa",
+    icon: "🐍",
+    title: "Como amiga hipócrita y envidiosa",
+    prompt: "Felicita la Navidad con dulzura falsa y cumplidos envenenados en tono de chiste.",
+    examples: [
+      "«¡Ay hermosa, Feliz Navidad! Qué padre que te atrevas a usar ese suéter navideño, yo jamás tendría tu valor… ¡te adoro, pásala divino!»",
+      "«Te deseo un Año Nuevo increíble, ojalá por fin se te cumpla todo lo que presumes en historias. ¡Besos mil, reina!»",
+    ],
+  },
+];
+
+const LETTER_RULES = [
+  "La carta debe tener el tono de felicitación navideña",
+  "Debe ser divertida",
+  "Debe ser llevada en físico, escrita a mano o impresa",
+  "Se sugiere añadir un dibujito",
+];
+
+const VALID_STYLES = ["classic", "candy", "snow", "vintage", "pine", "starlight", "ginger", "gala"];
+const SESSION_DAYS = 90;
 
 // Almacenes: en producción Netlify Blobs; en pruebas locales, memoria.
 const memoryStores = new Map();
@@ -36,6 +268,7 @@ function store(name = "regalo-clave-groups") {
   }
   return getStore(name);
 }
+
 async function getJSON(s, key) {
   const v = await s.get(key, { type: "json" }).catch(() => null);
   if (v !== null && v !== undefined) return v;
@@ -55,79 +288,132 @@ const bad = (message, status = 400) => json({ ok: false, error: message }, statu
 function uid() {
   return Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 }
+
 function groupCode() {
   const chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
   let code = "";
   for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
   return code;
 }
+
+function cloneDefaultThemes() {
+  return DEFAULT_THEMES.map((t) => ({ ...t, examples: [...(t.examples || [])] }));
+}
+
+function defaultLetter() {
+  return {
+    style: "classic",
+    title: "",
+    greeting: "",
+    body: "",
+    closing: "",
+    signature: "",
+    showTheme: false,
+    showRecipient: true,
+    updatedAt: null,
+  };
+}
+
+function shuffle(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function formatCodename(subject, adj) {
+  return `${subject.label} ${subject.g === "f" ? adj.f : adj.m}`;
+}
+
 function pickCodename(used) {
-  const free = CODENAMES.filter((c) => !used.has(c));
-  if (free.length > 0) return free[Math.floor(Math.random() * free.length)];
-  const base = CODENAMES[Math.floor(Math.random() * CODENAMES.length)];
+  const usedSubjects = new Set();
+  const usedAdjs = new Set();
+  for (const existing of used) {
+    for (const s of CODENAME_SUBJECTS) {
+      if (existing.startsWith(s.label + " ")) usedSubjects.add(s.label);
+    }
+    for (const a of CODENAME_ADJECTIVES) {
+      if (existing.endsWith(" " + a.m) || existing.endsWith(" " + a.f)) usedAdjs.add(a.m);
+    }
+  }
+
+  // 1) Prioriza sujeto y adjetivo que aún no han salido en el grupo
+  const freshSubjects = shuffle(CODENAME_SUBJECTS.filter((s) => !usedSubjects.has(s.label)));
+  const freshAdjs = shuffle(CODENAME_ADJECTIVES.filter((a) => !usedAdjs.has(a.m)));
+  for (const s of freshSubjects) {
+    for (const a of freshAdjs) {
+      const candidate = formatCodename(s, a);
+      if (!used.has(candidate)) return candidate;
+    }
+  }
+
+  // 2) Cualquier combinación única aleatoria entre todos los pares (30 x 30 = 900)
+  for (const s of shuffle(CODENAME_SUBJECTS)) {
+    for (const a of shuffle(CODENAME_ADJECTIVES)) {
+      const candidate = formatCodename(s, a);
+      if (!used.has(candidate)) return candidate;
+    }
+  }
+
+  // 3) Respaldo solo si hubiera más de 900 participantes
+  const base = formatCodename(
+    CODENAME_SUBJECTS[Math.floor(Math.random() * CODENAME_SUBJECTS.length)],
+    CODENAME_ADJECTIVES[Math.floor(Math.random() * CODENAME_ADJECTIVES.length)]
+  );
   let n = 2;
   while (used.has(`${base} ${n}`)) n++;
   return `${base} ${n}`;
 }
 
-// --- Cuentas y sesiones ---
-const SESSION_DAYS = 90;
 function hashPassword(password) {
   const salt = randomBytes(16).toString("hex");
   const hash = scryptSync(password, salt, 64).toString("hex");
   return `scrypt$${salt}$${hash}`;
 }
+
 function verifyPassword(password, stored) {
   try {
     const [, salt, hash] = String(stored).split("$");
     const mine = scryptSync(String(password), salt, 64);
     const theirs = Buffer.from(hash, "hex");
     return mine.length === theirs.length && timingSafeEqual(mine, theirs);
-  } catch { return false; }
+  } catch {
+    return false;
+  }
 }
-async function createSession(sessions, email) {
+
+async function createSession(sessions, groupCodeVal, participantId) {
   const token = randomBytes(32).toString("hex");
   const now = Date.now();
   const s = {
     token,
-    email: email || null,
-    guestId: email ? null : uid(),
+    groupCode: groupCodeVal,
+    participantId,
     createdAt: new Date(now).toISOString(),
     expiresAt: new Date(now + SESSION_DAYS * 864e5).toISOString(),
   };
   await sessions.setJSON(token, s);
   return s;
 }
+
 async function resolveSession(sessions, token) {
   if (!token) return null;
   const s = await getJSON(sessions, String(token));
-  if (!s || !s.token) return null;
+  if (!s || !s.token || !s.groupCode || !s.participantId) return null;
   if (s.expiresAt && Date.parse(s.expiresAt) < Date.now()) return null;
   return s;
 }
-// La identidad que posee a un participante: "email:correo@x.com" o "guest:<id>".
-function identityOf(session) {
-  return session.email ? `email:${session.email.toLowerCase()}` : `guest:${session.guestId}`;
-}
 
-// Cierra todas las sesiones de una cuenta (al cambiar la contraseña).
-async function revokeSessions(sessions, email) {
-  try {
-    const listed = await sessions.list();
-    for (const item of listed.blobs || []) {
-      const s = await getJSON(sessions, item.key);
-      if (s?.email === email) await sessions.delete(item.key).catch(() => {});
-    }
-  } catch {}
-}
-
-// Límite de intentos (ventana fija en Blobs): login, registro y reset.
+// Límite de intentos (ventana fija en Blobs) para reentrada con PIN.
 async function limitCheck(limits, key, max, windowMs) {
   const now = Date.now();
   const rec = await getJSON(limits, key);
   if (!rec || now - rec.start > windowMs) return { allowed: true, count: 0 };
   return { allowed: rec.count < max, count: rec.count };
 }
+
 async function limitHit(limits, key, windowMs) {
   const now = Date.now();
   let rec = await getJSON(limits, key);
@@ -136,17 +422,12 @@ async function limitHit(limits, key, windowMs) {
   await limits.setJSON(key, rec);
   return rec.count;
 }
+
 async function limitReset(limits, key) {
   await limits.delete(key).catch(() => {});
 }
 
-// Solo enlaces http(s): nada de javascript:, data: ni otros esquemas.
-function isSafeLink(link) {
-  return /^https?:\/\/\S+$/i.test(String(link || "").trim());
-}
-
-// Escritura guardada de un grupo: re-lee antes de escribir y reintenta si
-// otro participante modificó el grupo entre tanto (ventana de carrera mínima).
+// Escritura guardada de un grupo: re-lee antes de escribir y reintenta si hubo carrera.
 async function withGroup(groups, code, fn) {
   const key = String(code || "").trim().toUpperCase();
   for (let attempt = 0; attempt < 5; attempt++) {
@@ -166,75 +447,87 @@ async function withGroup(groups, code, fn) {
   }
   return { conflict: true };
 }
-// Devuelve la identidad de la sesión del cliente; si no hay sesión válida,
-// crea una de invitado para que el flujo no se rompa.
-async function ensureIdentity(body, sessions) {
-  const s = await resolveSession(sessions, body.token);
-  if (s) return { identity: identityOf(s), token: s.token, session: s };
-  const g = await createSession(sessions, null);
-  return { identity: identityOf(g), token: g.token, session: g, created: true };
+
+function getClientIpKey(req) {
+  const nf = req.headers.get("x-nf-client-connection-ip");
+  const xff = req.headers.get("x-forwarded-for");
+  const clientIp = req.headers.get("client-ip");
+  const raw = nf || (xff ? xff.split(",")[0] : "") || clientIp || "";
+  const ip = String(raw).trim();
+  if (!ip) return null;
+  return createHash("sha256").update(ip).digest("hex");
 }
 
-function addParticipant(group, name, tags, owner) {
-  const clean = String(name || "").trim().slice(0, 40);
-  if (!clean) return null;
-  if (group.participants.some((p) => p.name.toLowerCase() === clean.toLowerCase())) return null;
+async function saveIpSession(ipSessions, req, session) {
+  const ipKey = getClientIpKey(req);
+  if (!ipKey || !session) return;
+  await ipSessions.setJSON(ipKey, {
+    token: session.token,
+    groupCode: session.groupCode,
+    participantId: session.participantId,
+    updatedAt: new Date().toISOString(),
+  });
+}
+
+function cleanPin(pin) {
+  return String(pin || "").trim();
+}
+
+function addParticipant(group, name, pin) {
+  const cleanName = String(name || "").trim().slice(0, 40);
+  if (!cleanName) return null;
+  if (group.participants.some((p) => p.name.toLowerCase() === cleanName.toLowerCase())) return null;
   const usedNames = new Set(group.participants.map((p) => p.codeName));
-  const cleanTags = Array.isArray(tags) ? tags.filter((t) => typeof t === "string").map((t) => t.trim().slice(0, 30)).filter(Boolean).slice(0, 6) : [];
   const p = {
     id: uid(),
-    name: clean,
+    name: cleanName,
     codeName: pickCodename(usedNames),
-    personalCode: null, // legado: solo participantes viejos lo tienen
-    owner: owner || null,
-    tags: cleanTags,
-    wishlist: [],
+    pinHash: hashPassword(pin),
+    letter: defaultLetter(),
   };
   group.participants.push(p);
   return p;
 }
+
+function isOrganizer(group, session) {
+  return Boolean(session && session.groupCode === group.code && session.participantId === group.organizerId);
+}
+
+function isDemoEnabled() {
+  return process.env.BLOBS_TEST === "memory" || process.env.ALLOW_DEMO_DRAW === "1";
+}
+
 function publicMe(p) {
-  return { id: p.id, codeName: p.codeName, tags: p.tags || [] };
+  return {
+    id: p.id,
+    codeName: p.codeName,
+  };
 }
-function findParticipant(group, participantId, identity, personalCode) {
-  const p = group.participants.find((x) => x.id === participantId);
-  if (!p) return null;
-  if (identity && p.owner && p.owner === identity) return p;
-  // Legado: participantes de antes de las cuentas se autentican con su
-  // código personal y la sesión actual se vuelve su dueña.
-  if (personalCode && p.personalCode && String(personalCode) === p.personalCode) {
-    if (identity) p.owner = identity;
-    return p;
-  }
-  return null;
-}
-function isOrganizer(group, identity, organizerToken) {
-  if (organizerToken && group.organizerToken && organizerToken === group.organizerToken) return true;
-  if (identity && group.organizer && group.organizer === identity) return true;
-  return false;
-}
-function publicGroup(group, identity) {
+
+function publicGroup(group, session) {
+  const org = isOrganizer(group, session);
+  const themes = Array.isArray(group.themes) ? group.themes : [];
   return {
     code: group.code,
     name: group.name,
-    date: group.date,
-    budget: group.budget,
-    type: group.type,
-    wishlistEnabled: group.wishlistEnabled,
-    drawn: group.drawn,
-    isOrganizer: identity ? group.organizer === identity : false,
+    date: group.date || "",
+    drawn: Boolean(group.drawn),
+    isOrganizer: org,
+    ...(org ? { demoEnabled: isDemoEnabled() } : {}),
+    themesCount: themes.length,
+    ...(org ? { themes } : {}),
     participants: group.participants.map((p) => ({
       id: p.id,
       codeName: p.codeName,
-      tags: p.tags || [],
-      wishlistCount: p.wishlist.length,
+      hasLetterDraft: Boolean(p.letter && p.letter.body && p.letter.body.trim()),
     })),
   };
 }
+
 function drawAssignments(ids) {
-  // Derangement: nadie se regala a sí mismo y se evitan parejas mutuas.
+  // Derangement: nadie se escribe a sí mismo y se evitan parejas mutuas de 2.
   for (let attempt = 0; attempt < 500; attempt++) {
-    const shuffled = [...ids].sort(() => Math.random() - 0.5);
+    const shuffled = shuffle(ids);
     const map = {};
     let ok = true;
     for (let i = 0; i < ids.length; i++) {
@@ -247,10 +540,49 @@ function drawAssignments(ids) {
     }
     if (ok) return map;
   }
-  // Respaldo: rotación simple (nunca auto-regalo, puede haber mutuos).
+  // Respaldo: ciclo aleatorio completo (nunca auto-asignación).
+  const cycle = shuffle(ids);
   const map = {};
-  for (let i = 0; i < ids.length; i++) map[ids[i]] = ids[(i + 1) % ids.length];
+  for (let i = 0; i < cycle.length; i++) {
+    map[cycle[i]] = cycle[(i + 1) % cycle.length];
+  }
   return map;
+}
+
+function assignRandomThemes(ids, themes) {
+  const result = {};
+  let pool = [];
+  for (const id of ids) {
+    if (pool.length === 0) pool = shuffle(themes);
+    const picked = pool.pop();
+    result[id] = {
+      id: picked.id,
+      icon: picked.icon || "🎄",
+      title: picked.title,
+      prompt: picked.prompt || "",
+      examples: Array.isArray(picked.examples) ? [...picked.examples] : [],
+    };
+  }
+  return result;
+}
+
+function cleanExamples(raw) {
+  if (Array.isArray(raw)) {
+    return raw.map((x) => String(x || "").trim().slice(0, 200)).filter(Boolean).slice(0, 2);
+  }
+  if (typeof raw === "string") {
+    return raw.split(/\r?\n/).map((x) => x.trim().slice(0, 200)).filter(Boolean).slice(0, 2);
+  }
+  return [];
+}
+
+function cleanThemeInput(input) {
+  const title = String(input?.title || "").trim().slice(0, 60);
+  if (!title) return null;
+  const icon = String(input?.icon || "🎄").trim().slice(0, 8) || "🎄";
+  const prompt = String(input?.prompt || "").trim().slice(0, 180);
+  const examples = cleanExamples(input?.examples);
+  return { icon, title, prompt, examples };
 }
 
 export default async (req) => {
@@ -259,319 +591,311 @@ export default async (req) => {
     const parts = url.pathname.split("/").filter(Boolean);
     const action = parts[parts.length - 1];
     const groups = store("regalo-clave-groups");
-    const users = store("regalo-clave-users");
     const sessions = store("regalo-clave-sessions");
+    const ipSessions = store("regalo-clave-ip-sessions");
     const limits = store("regalo-clave-ratelimit");
+
     const loadGroup = async (code) =>
       await getJSON(groups, String(code || "").trim().toUpperCase());
 
-    // --- Cuentas ---
-    if (req.method === "POST" && action === "register") {
-      const b = await req.json();
-      const email = String(b.email || "").trim().toLowerCase();
-      const password = String(b.password || "");
-      const name = String(b.name || "").trim().slice(0, 40);
-      if (!/^\S+@\S+\.\S+$/.test(email)) return bad("Escribe un correo válido.");
-      if (password.length < 6) return bad("La contraseña necesita al menos 6 caracteres.");
-      const limited = await limitCheck(limits, `register:${email}`, 3, 3600e3);
-      if (!limited.allowed) return bad("Demasiados intentos. Espera una hora.", 429);
-      await limitHit(limits, `register:${email}`, 3600e3);
-      const existing = await getJSON(users, email);
-      if (existing) return bad("Ese correo ya tiene cuenta. Entra con tu contraseña.", 409);
-      await users.setJSON(email, { email, name, hash: hashPassword(password), createdAt: new Date().toISOString() });
-      const s = await createSession(sessions, email);
-      return json({ ok: true, token: s.token, email, name });
-    }
-
-    if (req.method === "POST" && action === "login") {
-      const b = await req.json();
-      const email = String(b.email || "").trim().toLowerCase();
-      const password = String(b.password || "");
-      const limited = await limitCheck(limits, `login:${email}`, 5, 15 * 60e3);
-      if (!limited.allowed) return bad("Demasiados intentos fallidos. Espera 15 minutos.", 429);
-      const user = await getJSON(users, email);
-      if (!user || !verifyPassword(password, user.hash)) {
-        await limitHit(limits, `login:${email}`, 15 * 60e3);
-        return bad("Correo o contraseña incorrectos.", 401);
-      }
-      await limitReset(limits, `login:${email}`);
-      const s = await createSession(sessions, email);
-      return json({ ok: true, token: s.token, email, name: user.name || "" });
-    }
-
-    if (req.method === "POST" && action === "guest") {
-      const s = await createSession(sessions, null);
-      return json({ ok: true, token: s.token, guestId: s.guestId });
-    }
-
-    if (req.method === "GET" && action === "session") {
-      const s = await resolveSession(sessions, url.searchParams.get("token") || "");
-      if (!s) return bad("Sesión no válida.", 401);
-      let name = "";
-      if (s.email) {
-        const user = await getJSON(users, s.email);
-        name = user?.name || "";
-      }
-      return json({ ok: true, email: s.email, name, guestId: s.guestId });
-    }
-
-    if (req.method === "POST" && action === "logout") {
-      const b = await req.json();
-      if (b.token) await sessions.delete(String(b.token)).catch(() => {});
-      return json({ ok: true });
-    }
-
-    if (req.method === "POST" && action === "change-password") {
-      const b = await req.json();
-      const s = await resolveSession(sessions, b.token);
-      if (!s || !s.email) return bad("Sesión no válida.", 401);
-      const user = await getJSON(users, s.email);
-      if (!user || !verifyPassword(b.currentPassword || "", user.hash)) return bad("La contraseña actual no coincide.", 401);
-      const next = String(b.newPassword || "");
-      if (next.length < 6) return bad("La nueva contraseña necesita al menos 6 caracteres.");
-      user.hash = hashPassword(next);
-      await users.setJSON(s.email, user);
-      await revokeSessions(sessions, s.email);
-      return json({ ok: true });
-    }
-
-    // --- Restablecer contraseña por correo (Resend) ---
-    async function sendResetEmail(to, link) {
-      const key = process.env.RESEND_API_KEY;
-      const from = process.env.RESEND_FROM || "Regalo Clave <onboarding@resend.dev>";
-      if (!key) return { ok: false, error: "missing_key" };
-      try {
-        const res = await fetch("https://api.resend.com/emails", {
-          method: "POST",
-          headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-          body: JSON.stringify({
-            from,
-            to,
-            subject: "Restablece tu contraseña de Regalo Clave 🎄",
-            html: `<p>¡Hola!</p><p>Pediste restablecer tu contraseña de Regalo Clave. Toca el botón para elegir una nueva (vale 1 hora):</p><p><a href="${link}" style="display:inline-block;background:#b91c1c;color:#fff;padding:12px 22px;border-radius:12px;text-decoration:none;font-weight:bold">Restablecer mi contraseña</a></p><p>O copia este enlace: ${link}</p><p>Si no pediste esto, ignora este correo.</p>`,
-          }),
-        });
-        return { ok: res.ok };
-      } catch { return { ok: false, error: "send_failed" }; }
-    }
-
-    if (req.method === "POST" && action === "reset-request") {
-      const b = await req.json();
-      const email = String(b.email || "").trim().toLowerCase();
-      const resets = store("regalo-clave-resets");
-      const user = /^\S+@\S+\.\S+$/.test(email) ? await getJSON(users, email) : null;
-      if (user) {
-        const limited = await limitCheck(limits, `reset:${email}`, 3, 3600e3);
-        if (limited.allowed) {
-          await limitHit(limits, `reset:${email}`, 3600e3);
-          const token = randomBytes(32).toString("hex");
-          await resets.setJSON(token, { email, expiresAt: new Date(Date.now() + 3600e3).toISOString() });
-          const base = (process.env.URL || "https://regalo-clave.netlify.app").replace(/\/$/, "");
-          await sendResetEmail(email, `${base}/?reset=${token}`);
-        }
-      }
-      // Siempre responde igual, tenga o no cuenta el correo, para no revelar nada.
-      return json({ ok: true });
-    }
-
-    if (req.method === "POST" && action === "reset-password") {
-      const b = await req.json();
-      const token = String(b.token || "");
-      const next = String(b.newPassword || "");
-      if (next.length < 6) return bad("La nueva contraseña necesita al menos 6 caracteres.");
-      const resets = store("regalo-clave-resets");
-      const rec = await getJSON(resets, token);
-      if (!rec || !rec.email) return bad("El enlace ya no es válido. Pide uno nuevo.", 400);
-      if (Date.parse(rec.expiresAt) < Date.now()) { await resets.delete(token).catch(() => {}); return bad("El enlace caducó. Pide uno nuevo.", 400); }
-      const user = await getJSON(users, rec.email);
-      if (!user) return bad("El enlace ya no es válido.", 400);
-      user.hash = hashPassword(next);
-      await users.setJSON(rec.email, user);
-      await resets.delete(token).catch(() => {});
-      // Cierra las sesiones de esa cuenta: hay que entrar de nuevo.
-      await revokeSessions(sessions, rec.email);
-      return json({ ok: true });
-    }
-
-    // Mis grupos: para volver a entrar desde otro dispositivo con mi cuenta.
-    if (req.method === "GET" && action === "mygroups") {
-      const s = await resolveSession(sessions, url.searchParams.get("token") || "");
-      if (!s) return bad("Sesión no válida.", 401);
-      const identity = identityOf(s);
-      const listed = await groups.list();
-      const mine = [];
-      for (const item of listed.blobs || []) {
-        const g = await getJSON(groups, item.key);
-        if (!g) continue;
-        const p = g.participants.find((x) => x.owner === identity);
-        if (p) mine.push({ code: g.code, name: g.name, date: g.date, drawn: g.drawn, participantId: p.id, codeName: p.codeName });
-      }
-      return json({ ok: true, groups: mine });
-    }
-
-    // --- Grupos ---
+    // --- Crear grupo ---
     if (req.method === "POST" && action === "create") {
       const b = await req.json();
       const name = String(b.name || "").trim().slice(0, 60);
       const organizerName = String(b.organizerName || "").trim().slice(0, 40);
+      const pin = cleanPin(b.pin);
       if (!name || !organizerName) return bad("Falta el nombre del grupo o tu nombre.");
-      const { identity, token } = await ensureIdentity(b, sessions);
+      if (pin.length < 4 || pin.length > 20) return bad("Tu clave secreta debe tener entre 4 y 20 caracteres.");
+
+      let code = groupCode();
+      while (await loadGroup(code)) code = groupCode();
+
       const group = {
-        code: groupCode(),
+        code,
         name,
-        date: String(b.date || ""),
-        budget: Number(b.budget) || 0,
-        type: ["regalos", "cartas", "ambos"].includes(b.type) ? b.type : "ambos",
-        wishlistEnabled: b.wishlistEnabled !== false,
-        organizerToken: uid(),
-        organizer: identity,
+        date: String(b.date || "").slice(0, 20),
+        organizerId: null,
+        themes: cloneDefaultThemes(),
         participants: [],
         assignments: {},
+        themeAssignments: {},
         drawn: false,
         rev: 0,
         createdAt: new Date().toISOString(),
       };
-      const me = addParticipant(group, organizerName, b.organizerTags, identity);
+
+      const me = addParticipant(group, organizerName, pin);
+      group.organizerId = me.id;
       await groups.setJSON(group.code, group);
-      return json({ ok: true, group: publicGroup(group, identity), me: publicMe(me), organizerToken: group.organizerToken, sessionToken: token });
+      const s = await createSession(sessions, group.code, me.id);
+      await saveIpSession(ipSessions, req, s);
+      return json({ ok: true, group: publicGroup(group, s), me: publicMe(me), sessionToken: s.token });
     }
 
+    // --- Unirse a un grupo ---
     if (req.method === "POST" && action === "join") {
       const b = await req.json();
       const code = String(b.code || "").trim().toUpperCase();
-      const group = await loadGroup(code);
-      if (!group) return bad("No encontré un grupo con ese código.", 404);
-      if (group.drawn) return bad("El sorteo ya se hizo, ya no se puede unir nadie.");
-      const { identity, token } = await ensureIdentity(b, sessions);
+      const name = String(b.name || "").trim().slice(0, 40);
+      const pin = cleanPin(b.pin);
+      if (!code || !name) return bad("Escribe el código del grupo y tu nombre.");
+      if (pin.length < 4 || pin.length > 20) return bad("Tu clave secreta debe tener entre 4 y 20 caracteres.");
+
+      let newMe = null;
       const done = await withGroup(groups, code, (group) => {
-        if (group.drawn) return { abort: true, error: "El sorteo ya se hizo, ya no se puede unir nadie." };
-        // Volver a entrar: si esta sesión/cuenta ya está en el grupo, devuelve
-        // su participante en vez de crear uno duplicado.
-        const existing = group.participants.find((p) => p.owner === identity);
-        if (existing) return { me: publicMe(existing), rejoined: true };
-        const me = addParticipant(group, b.name, b.tags, identity);
-        if (!me) return { abort: true, error: "Ese nombre ya está en el grupo o está vacío." };
-        return { me: publicMe(me) };
+        if (group.drawn) return { abort: true, error: "El sorteo ya se hizo, ya no se puede unir nadie.", status: 400 };
+        const p = addParticipant(group, name, pin);
+        if (!p) return { abort: true, error: "Ese nombre ya está en el grupo. Si ya entraste antes, usa 'Ya estoy en el grupo'.", status: 409 };
+        newMe = p;
+        return { me: p };
       });
       if (done.conflict) return bad("El grupo cambió justo ahora. Inténtalo de nuevo.", 409);
       if (!done.group) return bad("No encontré un grupo con ese código.", 404);
-      if (done.result?.abort) return bad(done.result.error, 400);
-      return json({ ok: true, group: publicGroup(done.group, identity), me: done.result.me, sessionToken: token, rejoined: !!done.result.rejoined });
+      if (done.result?.abort) return bad(done.result.error, done.result.status || 400);
+
+      const s = await createSession(sessions, done.group.code, newMe.id);
+      await saveIpSession(ipSessions, req, s);
+      return json({ ok: true, group: publicGroup(done.group, s), me: publicMe(newMe), sessionToken: s.token });
     }
 
+    // --- Reentrar desde cualquier dispositivo con código + nombre + PIN ---
+    if (req.method === "POST" && action === "reenter") {
+      const b = await req.json();
+      const code = String(b.code || "").trim().toUpperCase();
+      const name = String(b.name || "").trim();
+      const pin = cleanPin(b.pin);
+      if (!code || !name || !pin) return bad("Escribe el código, tu nombre y tu clave secreta.");
+
+      const limitKey = `reenter:${code}:${name.toLowerCase()}`;
+      const limited = await limitCheck(limits, limitKey, 8, 15 * 60e3);
+      if (!limited.allowed) return bad("Demasiados intentos fallidos. Espera 15 minutos.", 429);
+
+      const group = await loadGroup(code);
+      const p = group?.participants?.find((x) => x.name.toLowerCase() === name.toLowerCase());
+      if (!group || !p || !verifyPassword(pin, p.pinHash)) {
+        await limitHit(limits, limitKey, 15 * 60e3);
+        return bad("Código, nombre o clave incorrectos.", 401);
+      }
+
+      await limitReset(limits, limitKey);
+      const s = await createSession(sessions, group.code, p.id);
+      await saveIpSession(ipSessions, req, s);
+      return json({ ok: true, group: publicGroup(group, s), me: publicMe(p), sessionToken: s.token });
+    }
+
+    // --- Recuperar sesión por IP ---
+    if (req.method === "GET" && action === "auto-session") {
+      const ipKey = getClientIpKey(req);
+      if (!ipKey) return json({ ok: true, found: false });
+      const rec = await getJSON(ipSessions, ipKey);
+      if (!rec?.token) return json({ ok: true, found: false });
+      const s = await resolveSession(sessions, rec.token);
+      if (!s) {
+        await ipSessions.delete(ipKey).catch(() => {});
+        return json({ ok: true, found: false });
+      }
+      const group = await loadGroup(s.groupCode);
+      const me = group?.participants?.find((p) => p.id === s.participantId);
+      if (!group || !me) {
+        await ipSessions.delete(ipKey).catch(() => {});
+        return json({ ok: true, found: false });
+      }
+      return json({
+        ok: true,
+        found: true,
+        group: publicGroup(group, s),
+        me: publicMe(me),
+        sessionToken: s.token,
+      });
+    }
+
+    // --- Estado del grupo ---
     if (req.method === "GET" && action === "group") {
-      const group = await loadGroup(url.searchParams.get("code") || "");
-      if (!group) return bad("No encontré un grupo con ese código.", 404);
-      const s = await resolveSession(sessions, url.searchParams.get("session") || "");
-      const identity = s ? identityOf(s) : null;
-      return json({ ok: true, group: publicGroup(group, identity) });
-    }
-
-    if (req.method === "GET" && action === "organizer") {
-      const code = (url.searchParams.get("code") || "").toUpperCase();
+      const code = (url.searchParams.get("code") || "").trim().toUpperCase();
       const group = await loadGroup(code);
       if (!group) return bad("No encontré un grupo con ese código.", 404);
-      const s = await resolveSession(sessions, url.searchParams.get("session") || "");
-      const identity = s ? identityOf(s) : null;
-      if (!isOrganizer(group, identity, url.searchParams.get("token") || "")) return bad("No autorizado.", 403);
-      return json({ ok: true, group: { ...publicGroup(group, identity), names: group.participants.map((p) => ({ id: p.id, name: p.name, codeName: p.codeName })) } });
+      const s = await resolveSession(sessions, url.searchParams.get("token") || "");
+      const validForGroup = s && s.groupCode === group.code ? s : null;
+      const me = validForGroup ? group.participants.find((p) => p.id === validForGroup.participantId) : null;
+      return json({ ok: true, group: publicGroup(group, validForGroup), me: me ? publicMe(me) : null });
     }
 
-    if (req.method === "POST" && action === "wish") {
+    // --- Gestionar temáticas del grupo (solo organizador, antes del sorteo) ---
+    if (req.method === "POST" && action === "themes") {
       const b = await req.json();
-      const text = String(b.text || "").trim().slice(0, 120);
-      if (!text) return bad("Escribe tu deseo.");
-      const link = String(b.link || "").trim().slice(0, 300);
-      if (link && !isSafeLink(link)) return bad("El enlace debe empezar por http:// o https://.", 400);
+      const code = String(b.code || "").trim().toUpperCase();
       const s = await resolveSession(sessions, b.token);
-      const identity = s ? identityOf(s) : null;
-      const done = await withGroup(groups, b.code, (group) => {
-        if (!group.wishlistEnabled) return { abort: true, error: "La lista de deseos está desactivada en este grupo." };
-        const p = findParticipant(group, b.participantId, identity, b.personalCode);
-        if (!p) return { abort: true, error: "Sesión no válida. Vuelve a entrar al grupo.", status: 403 };
-        p.wishlist.push({
-          id: uid(),
-          text,
-          link,
-          price: String(b.price || "").trim().slice(0, 30),
-        });
-        return { wishlist: p.wishlist };
+      const op = String(b.op || "");
+      if (!["add", "remove", "update", "reset"].includes(op)) return bad("Operación de temática no válida.");
+
+      const done = await withGroup(groups, code, (group) => {
+        if (!isOrganizer(group, s)) return { abort: true, error: "Solo el organizador puede editar las temáticas.", status: 403 };
+        if (group.drawn) return { abort: true, error: "El sorteo ya se hizo; las temáticas ya quedaron asignadas.", status: 400 };
+        if (!Array.isArray(group.themes)) group.themes = cloneDefaultThemes();
+
+        if (op === "add") {
+          if (group.themes.length >= 50) return { abort: true, error: "Máximo 50 temáticas por grupo.", status: 400 };
+          const cleaned = cleanThemeInput(b.theme);
+          if (!cleaned) return { abort: true, error: "Escribe el título de la temática.", status: 400 };
+          group.themes.push({ id: uid(), ...cleaned });
+        } else if (op === "remove") {
+          if (group.themes.length <= 1) return { abort: true, error: "Debe quedar al menos 1 temática en la lista.", status: 400 };
+          const idx = group.themes.findIndex((t) => t.id === b.themeId);
+          if (idx === -1) return { abort: true, error: "No encontré esa temática.", status: 404 };
+          group.themes.splice(idx, 1);
+        } else if (op === "update") {
+          const target = group.themes.find((t) => t.id === b.themeId);
+          if (!target) return { abort: true, error: "No encontré esa temática.", status: 404 };
+          const cleaned = cleanThemeInput(b.theme);
+          if (!cleaned) return { abort: true, error: "Escribe el título de la temática.", status: 400 };
+          target.icon = cleaned.icon;
+          target.title = cleaned.title;
+          target.prompt = cleaned.prompt;
+          target.examples = cleaned.examples;
+        } else if (op === "reset") {
+          group.themes = cloneDefaultThemes();
+        }
+        return {};
       });
+
       if (done.conflict) return bad("El grupo cambió justo ahora. Inténtalo de nuevo.", 409);
       if (!done.group) return bad("Grupo no encontrado.", 404);
       if (done.result?.abort) return bad(done.result.error, done.result.status || 400);
-      return json({ ok: true, group: publicGroup(done.group, identity), wishlist: done.result.wishlist });
+      return json({ ok: true, group: publicGroup(done.group, s) });
     }
 
-    if (req.method === "POST" && action === "mywishes") {
-      const b = await req.json();
-      const group = await loadGroup(b.code);
-      if (!group) return bad("Grupo no encontrado.", 404);
-      const s = await resolveSession(sessions, b.token);
-      const p = findParticipant(group, b.participantId, s ? identityOf(s) : null, b.personalCode);
-      if (!p) return bad("Sesión no válida. Vuelve a entrar al grupo.", 403);
-      await groups.setJSON(group.code, group); // guarda la adopción de legado
-      return json({ ok: true, wishlist: p.wishlist });
-    }
-
+    // --- Realizar el sorteo secreto (destinatario + temática al azar) ---
     if (req.method === "POST" && action === "draw") {
       const b = await req.json();
-      const group = await loadGroup(b.code);
-      if (!group) return bad("Grupo no encontrado.", 404);
+      const code = String(b.code || "").trim().toUpperCase();
       const s = await resolveSession(sessions, b.token);
-      const identity = s ? identityOf(s) : null;
-      if (!isOrganizer(group, identity, b.organizerToken)) return bad("No autorizado.", 403);
-      if (group.drawn) return bad("El sorteo ya se hizo.", 400);
-      if (group.participants.length < 3) return bad("Se necesitan al menos 3 participantes.");
-      const done = await withGroup(groups, b.code, (g) => {
-        if (g.drawn) return { abort: true, error: "El sorteo ya se hizo." };
-        g.assignments = drawAssignments(g.participants.map((p) => p.id));
+
+      const done = await withGroup(groups, code, (g) => {
+        if (!isOrganizer(g, s)) return { abort: true, error: "Solo el organizador puede hacer el sorteo.", status: 403 };
+        if (g.drawn) return { abort: true, error: "El sorteo ya se hizo.", status: 400 };
+        if (b.demo === true) {
+          if (!isDemoEnabled()) return { abort: true, error: "El modo de prueba solo está habilitado en entorno local.", status: 403 };
+          let n = 1;
+          while (g.participants.length < 4) {
+            addParticipant(g, `Prueba ${n}`, "demo1234");
+            n++;
+          }
+        }
+        if (g.participants.length < 3) return { abort: true, error: "Se necesitan al menos 3 amigos para el sorteo.", status: 400 };
+        if (!Array.isArray(g.themes) || g.themes.length < 1) return { abort: true, error: "Debe haber al menos 1 temática configurada.", status: 400 };
+        const ids = g.participants.map((p) => p.id);
+        g.assignments = drawAssignments(ids);
+        g.themeAssignments = assignRandomThemes(ids, g.themes);
         g.drawn = true;
         return {};
       });
       if (done.conflict) return bad("El grupo cambió justo ahora. Inténtalo de nuevo.", 409);
-      if (done.result?.abort) return bad(done.result.error, 400);
-      return json({ ok: true, group: publicGroup(done.group, identity) });
+      if (!done.group) return bad("Grupo no encontrado.", 404);
+      if (done.result?.abort) return bad(done.result.error, done.result.status || 400);
+      return json({ ok: true, group: publicGroup(done.group, s) });
     }
 
+    // --- Revelación privada (destinatario, temática al azar y borrador de carta) ---
     if (req.method === "POST" && action === "reveal") {
       const b = await req.json();
-      const group = await loadGroup(b.code);
-      if (!group) return bad("Grupo no encontrado.", 404);
-      if (!group.drawn) return bad("El sorteo aún no se hace.");
+      const code = String(b.code || "").trim().toUpperCase();
       const s = await resolveSession(sessions, b.token);
-      const me = findParticipant(group, b.participantId, s ? identityOf(s) : null, b.personalCode);
+      const group = await loadGroup(code);
+      if (!group) return bad("Grupo no encontrado.", 404);
+      if (!group.drawn) return bad("El sorteo aún no se hace.", 400);
+      if (!s || s.groupCode !== group.code) return bad("Sesión no válida. Vuelve a entrar al grupo.", 403);
+      const me = group.participants.find((p) => p.id === s.participantId);
       if (!me) return bad("Sesión no válida. Vuelve a entrar al grupo.", 403);
-      await groups.setJSON(group.code, group); // guarda la adopción de legado
-      const recipient = group.participants.find((x) => x.id === group.assignments[me.id]);
+      const recipient = group.participants.find((x) => x.id === group.assignments?.[me.id]);
       if (!recipient) return bad("No tienes asignación.", 404);
+      const theme = group.themeAssignments?.[me.id] || { id: "libre", icon: "🎄", title: "Carta navideña", prompt: "" };
+
       return json({
         ok: true,
+        me: publicMe(me),
         recipient: {
           codeName: recipient.codeName,
-          tags: recipient.tags || [],
-          wishlist: recipient.wishlist,
-          wishlistEnabled: group.wishlistEnabled,
         },
-        budget: group.budget,
-        date: group.date,
-        type: group.type,
+        theme,
+        rules: LETTER_RULES,
+        letter: me.letter || defaultLetter(),
+        date: group.date || "",
+        groupName: group.name,
       });
     }
 
-    if (req.method === "POST" && action === "settings") {
+    // --- Resumen de respaldo para el organizador (solo nombres clave y temáticas) ---
+    if (req.method === "POST" && action === "organizer-summary") {
       const b = await req.json();
-      const group = await loadGroup(b.code);
-      if (!group) return bad("Grupo no encontrado.", 404);
+      const code = String(b.code || "").trim().toUpperCase();
       const s = await resolveSession(sessions, b.token);
-      const identity = s ? identityOf(s) : null;
-      if (!isOrganizer(group, identity, b.organizerToken)) return bad("No autorizado.", 403);
-      const done = await withGroup(groups, b.code, (g) => {
-        if (typeof b.wishlistEnabled === "boolean") g.wishlistEnabled = b.wishlistEnabled;
+      const group = await loadGroup(code);
+      if (!group) return bad("Grupo no encontrado.", 404);
+      if (!isOrganizer(group, s)) return bad("Solo el organizador puede ver este respaldo.", 403);
+      if (!group.drawn) return bad("El sorteo aún no se hace.", 400);
+
+      const byId = new Map(group.participants.map((p) => [p.id, p]));
+      const pairings = group.participants.map((giver) => {
+        const recipient = byId.get(group.assignments?.[giver.id]);
+        const t = group.themeAssignments?.[giver.id] || { icon: "🎄", title: "Carta navideña", prompt: "" };
+        return {
+          giverCodeName: giver.codeName,
+          recipientCodeName: recipient ? recipient.codeName : "···",
+          theme: {
+            icon: t.icon || "🎄",
+            title: t.title,
+            prompt: t.prompt || "",
+          },
+        };
+      });
+      return json({ ok: true, pairings });
+    }
+
+    // --- Guardar borrador de carta ---
+    if (req.method === "POST" && action === "letter") {
+      const b = await req.json();
+      const code = String(b.code || "").trim().toUpperCase();
+      const s = await resolveSession(sessions, b.token);
+      if (!s || s.groupCode !== code) return bad("Sesión no válida. Vuelve a entrar al grupo.", 403);
+
+      let savedLetter = null;
+      const done = await withGroup(groups, code, (g) => {
+        if (!g.drawn) return { abort: true, error: "Primero debe hacerse el sorteo.", status: 400 };
+        const p = g.participants.find((x) => x.id === s.participantId);
+        if (!p) return { abort: true, error: "Participante no encontrado.", status: 404 };
+        const style = VALID_STYLES.includes(b.style) ? b.style : "classic";
+        p.letter = {
+          style,
+          title: String(b.title || "").slice(0, 80),
+          greeting: String(b.greeting || "").slice(0, 120),
+          body: String(b.body || "").slice(0, 4000),
+          closing: String(b.closing || "").slice(0, 120),
+          signature: String(b.signature || "").slice(0, 80),
+          showTheme: false,
+          showRecipient: true,
+          updatedAt: new Date().toISOString(),
+        };
+        savedLetter = p.letter;
         return {};
       });
       if (done.conflict) return bad("El grupo cambió justo ahora. Inténtalo de nuevo.", 409);
-      return json({ ok: true, group: publicGroup(done.group, identity) });
+      if (!done.group) return bad("Grupo no encontrado.", 404);
+      if (done.result?.abort) return bad(done.result.error, done.result.status || 400);
+      return json({ ok: true, letter: savedLetter });
+    }
+
+    // --- Cerrar sesión en este dispositivo ---
+    if (req.method === "POST" && action === "logout") {
+      const b = await req.json().catch(() => ({}));
+      if (b.token) await sessions.delete(String(b.token)).catch(() => {});
+      const ipKey = getClientIpKey(req);
+      if (ipKey) {
+        const rec = await getJSON(ipSessions, ipKey);
+        if (!b.token || !rec || rec.token === b.token) {
+          await ipSessions.delete(ipKey).catch(() => {});
+        }
+      }
+      return json({ ok: true });
     }
 
     return bad("Acción no válida.", 404);
