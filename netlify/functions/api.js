@@ -512,6 +512,7 @@ function publicGroup(group, session) {
     name: group.name,
     date: group.date || "",
     drawn: Boolean(group.drawn),
+    drawVersion: group.drawVersion || (group.drawn ? 1 : 0),
     isOrganizer: org,
     ...(org ? { demoEnabled: isDemoEnabled() } : {}),
     themesCount: themes.length,
@@ -522,6 +523,15 @@ function publicGroup(group, session) {
       hasLetterDraft: Boolean(p.letter && p.letter.body && p.letter.body.trim()),
     })),
   };
+}
+
+function countFreeThemes(group) {
+  const usedIds = new Set(
+    Object.values(group.themeAssignments || {})
+      .map((t) => t?.id)
+      .filter(Boolean)
+  );
+  return (group.themes || []).filter((t) => !usedIds.has(t.id));
 }
 
 function drawAssignments(ids) {
@@ -772,7 +782,8 @@ export default async (req) => {
 
       const done = await withGroup(groups, code, (g) => {
         if (!isOrganizer(g, s)) return { abort: true, error: "Solo el organizador puede hacer el sorteo.", status: 403 };
-        if (g.drawn) return { abort: true, error: "El sorteo ya se hizo.", status: 400 };
+        const wasDrawn = Boolean(g.drawn);
+        if (wasDrawn && b.redraw !== true) return { abort: true, error: "El sorteo ya se hizo.", status: 400 };
         if (b.demo === true) {
           if (!isDemoEnabled()) return { abort: true, error: "El modo de prueba solo está habilitado en entorno local.", status: 403 };
           let n = 1;
@@ -784,15 +795,86 @@ export default async (req) => {
         if (g.participants.length < 3) return { abort: true, error: "Se necesitan al menos 3 amigos para el sorteo.", status: 400 };
         if (!Array.isArray(g.themes) || g.themes.length < 1) return { abort: true, error: "Debe haber al menos 1 temática configurada.", status: 400 };
         const ids = g.participants.map((p) => p.id);
+        g.participants.forEach((p) => { p.rejectedThemeIds = []; });
         g.assignments = drawAssignments(ids);
         g.themeAssignments = assignRandomThemes(ids, g.themes);
         g.drawn = true;
+        g.drawVersion = (g.drawVersion || (wasDrawn ? 1 : 0)) + 1;
         return {};
       });
       if (done.conflict) return bad("El grupo cambió justo ahora. Inténtalo de nuevo.", 409);
       if (!done.group) return bad("Grupo no encontrado.", 404);
       if (done.result?.abort) return bad(done.result.error, done.result.status || 400);
       return json({ ok: true, group: publicGroup(done.group, s) });
+    }
+
+    // --- Reabrir grupo para editar temáticas o admitir más amigos (solo organizador) ---
+    if (req.method === "POST" && action === "reopen") {
+      const b = await req.json();
+      const code = String(b.code || "").trim().toUpperCase();
+      const s = await resolveSession(sessions, b.token);
+
+      const done = await withGroup(groups, code, (g) => {
+        if (!isOrganizer(g, s)) return { abort: true, error: "Solo el organizador puede reabrir el grupo.", status: 403 };
+        if (!g.drawn) return { abort: true, error: "El grupo ya está abierto.", status: 400 };
+        g.drawn = false;
+        g.assignments = {};
+        g.themeAssignments = {};
+        g.participants.forEach((p) => { p.rejectedThemeIds = []; });
+        return {};
+      });
+      if (done.conflict) return bad("El grupo cambió justo ahora. Inténtalo de nuevo.", 409);
+      if (!done.group) return bad("Grupo no encontrado.", 404);
+      if (done.result?.abort) return bad(done.result.error, done.result.status || 400);
+      return json({ ok: true, group: publicGroup(done.group, s) });
+    }
+
+    // --- Cambiar temática (reroll) usando solo temáticas libres en el grupo ---
+    if (req.method === "POST" && action === "reroll-theme") {
+      const b = await req.json();
+      const code = String(b.code || "").trim().toUpperCase();
+      const s = await resolveSession(sessions, b.token);
+      if (!s || s.groupCode !== code) return bad("Sesión no válida. Vuelve a entrar al grupo.", 403);
+
+      let pickedTheme = null;
+      const done = await withGroup(groups, code, (g) => {
+        if (!g.drawn) return { abort: true, error: "El sorteo aún no se hace.", status: 400 };
+        const p = g.participants.find((x) => x.id === s.participantId);
+        if (!p) return { abort: true, error: "Participante no encontrado.", status: 404 };
+
+        const free = countFreeThemes(g);
+        if (free.length === 0) {
+          return { abort: true, error: "Ya no quedan temáticas libres sin usar en el grupo.", status: 400 };
+        }
+
+        const rejected = new Set(Array.isArray(p.rejectedThemeIds) ? p.rejectedThemeIds : []);
+        const current = g.themeAssignments?.[p.id];
+        if (current?.id) rejected.add(current.id);
+
+        const unseen = free.filter((t) => !rejected.has(t.id));
+        const pool = unseen.length > 0 ? unseen : free;
+        const chosen = pool[Math.floor(Math.random() * pool.length)];
+
+        pickedTheme = {
+          id: chosen.id,
+          icon: chosen.icon || "🎄",
+          title: chosen.title,
+          prompt: chosen.prompt || "",
+          examples: Array.isArray(chosen.examples) ? [...chosen.examples] : [],
+        };
+        if (!g.themeAssignments) g.themeAssignments = {};
+        g.themeAssignments[p.id] = pickedTheme;
+        p.rejectedThemeIds = [...rejected].slice(-50);
+        return {};
+      });
+      if (done.conflict) return bad("El grupo cambió justo ahora. Inténtalo de nuevo.", 409);
+      if (!done.group) return bad("Grupo no encontrado.", 404);
+      if (done.result?.abort) return bad(done.result.error, done.result.status || 400);
+      return json({
+        ok: true,
+        theme: pickedTheme,
+        availableThemesCount: countFreeThemes(done.group).length,
+      });
     }
 
     // --- Revelación privada (destinatario, temática al azar y borrador de carta) ---
@@ -817,6 +899,8 @@ export default async (req) => {
           codeName: recipient.codeName,
         },
         theme,
+        availableThemesCount: countFreeThemes(group).length,
+        drawVersion: group.drawVersion || 1,
         rules: LETTER_RULES,
         letter: me.letter || defaultLetter(),
         date: group.date || "",

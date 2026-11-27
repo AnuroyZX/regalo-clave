@@ -199,6 +199,14 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
 }
 .mission-box { background: #fdf3d7; border: 1px solid #e7ca82; border-radius: 14px; padding: 12px 14px; }
 .mission-box b { color: var(--pine-dark); font-size: 15px; display: block; margin-bottom: 4px; }
+.btn-reroll {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 10px;
+  padding: 8px 13px; border-radius: 10px; border: 1.8px solid var(--pine);
+  background: #fff; color: var(--pine-dark); font-weight: 800; font-size: 13px;
+  cursor: pointer; font-family: inherit;
+}
+.btn-reroll:hover:not(:disabled) { background: var(--pine); color: #fff; }
+.btn-reroll:disabled { opacity: .45; cursor: not-allowed; }
 .examples-list { margin: 8px 0 0; padding-left: 18px; }
 .examples-list li { font-size: 13px; color: var(--ink); font-style: italic; line-height: 1.45; margin-top: 4px; }
 .theme-ex { display: block; font-size: 12px; color: var(--muted); font-style: italic; margin-top: 2px; line-height: 1.35; }

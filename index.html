@@ -279,6 +279,12 @@
           <svg class="ico" aria-hidden="true"><use href="#ic-eye"/></svg> Ver asignaciones y temáticas (solo nombres clave)
         </button>
         <div id="org-pairings-list" class="pairing-list hidden"></div>
+        <div class="row" style="margin-top:6px;">
+          <button class="btn ghost" id="btn-reopen" type="button">Reabrir grupo</button>
+          <button class="btn" id="btn-redraw" type="button">
+            <svg class="ico" aria-hidden="true"><use href="#ic-shuffle"/></svg> Rehacer sorteo
+          </button>
+        </div>
       </div>
 
       <details class="org-details" id="org-reset-details" style="margin-top:12px;">
@@ -329,6 +335,10 @@
             <b id="reveal-theme-title">Temática</b>
             <p class="small" id="reveal-theme-prompt"></p>
             <ul class="examples-list hidden" id="reveal-theme-examples"></ul>
+            <button class="btn-reroll" id="btn-reroll-theme" type="button">
+              <svg class="ico" aria-hidden="true"><use href="#ic-shuffle"/></svg> Cambiar temática (reroll)
+            </button>
+            <p class="small" id="reroll-note" style="margin-top:6px;"></p>
           </div>
           <div class="rules-box" id="reveal-rules-box">
             <b><svg class="ico" aria-hidden="true"><use href="#ic-list"/></svg> Reglas de tu carta</b>

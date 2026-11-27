@@ -401,4 +401,62 @@ await test("organizador lista miembros sin spoilers y restablece la clave de Luc
   assert.equal(re.status, 200);
 });
 
-console.log(`\nTodas las pruebas pasaron (${passed}/11).`);
+// 12. Reroll de temática libre, reabrir grupo y rehacer sorteo
+await test("reroll asigna temática libre única, y organizador puede reabrir grupo o rehacer sorteo", async () => {
+  // Reroll en el grupo de 3 amigos (17 temáticas -> 14 libres)
+  const before = await call("reveal", { body: { code: groupCode, token: carlosSession } });
+  assert.equal(before.status, 200);
+  assert.equal(before.data.availableThemesCount, 14);
+
+  const reroll = await call("reroll-theme", { body: { code: groupCode, token: carlosSession } });
+  assert.equal(reroll.status, 200);
+  assert.notEqual(reroll.data.theme.id, before.data.theme.id);
+  assert.equal(reroll.data.availableThemesCount, 14);
+
+  const after = await call("reveal", { body: { code: groupCode, token: carlosSession } });
+  assert.equal(after.data.recipient.codeName, before.data.recipient.codeName);
+  assert.equal(after.data.theme.id, reroll.data.theme.id);
+
+  // Todas las temáticas asignadas siguen siendo únicas entre los 3 amigos
+  const sumAfterReroll = await call("organizer-summary", { body: { code: groupCode, token: orgSession } });
+  assert.equal(new Set(sumAfterReroll.data.pairings.map((p) => p.theme.title)).size, 3);
+
+  // Grupo con exactamente 3 temáticas para 3 amigos -> no quedan libres (400)
+  const tight = await call("create", { body: { name: "Exacto", organizerName: "U1", pin: "1234" } });
+  const tc = tight.data.group.code;
+  const tt = tight.data.sessionToken;
+  await call("join", { body: { code: tc, name: "U2", pin: "1234" } });
+  await call("join", { body: { code: tc, name: "U3", pin: "1234" } });
+  for (const t of tight.data.group.themes.slice(3)) {
+    await call("themes", { body: { code: tc, token: tt, op: "remove", themeId: t.id } });
+  }
+  await call("draw", { body: { code: tc, token: tt } });
+  const noFree = await call("reroll-theme", { body: { code: tc, token: tt } });
+  assert.equal(noFree.status, 400);
+
+  // Reabrir grupo: participante no puede (403); organizador sí puede y admite a un amigo nuevo
+  const reopenDenied = await call("reopen", { body: { code: groupCode, token: carlosSession } });
+  assert.equal(reopenDenied.status, 403);
+
+  const reopened = await call("reopen", { body: { code: groupCode, token: orgSession } });
+  assert.equal(reopened.status, 200);
+  assert.equal(reopened.data.group.drawn, false);
+
+  const p4 = await call("join", { body: { code: groupCode, name: "Sofía", pin: "sofia88" } });
+  assert.equal(p4.status, 200);
+
+  const redrawn1 = await call("draw", { body: { code: groupCode, token: orgSession } });
+  assert.equal(redrawn1.status, 200);
+  assert.equal(redrawn1.data.group.drawVersion, 2);
+
+  // Rehacer sorteo directo mientras está sorteado
+  const redrawDenied = await call("draw", { body: { code: groupCode, token: carlosSession, redraw: true } });
+  assert.equal(redrawDenied.status, 403);
+
+  const redrawn2 = await call("draw", { body: { code: groupCode, token: orgSession, redraw: true } });
+  assert.equal(redrawn2.status, 200);
+  assert.equal(redrawn2.data.group.drawVersion, 3);
+  assert.equal(redrawn2.data.group.participants.length, 4);
+});
+
+console.log(`\nTodas las pruebas pasaron (${passed}/12).`);

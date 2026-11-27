@@ -321,12 +321,14 @@ function getRevealMap() {
 }
 function isLocallyRevealed() {
   if (!group || !me) return false;
-  return Boolean(getRevealMap()[`${group.code}:${me.id}`]);
+  const v = group.drawVersion || 1;
+  return Boolean(getRevealMap()[`${group.code}:${me.id}:v${v}`]);
 }
 function markLocallyRevealed() {
   if (!group || !me) return;
+  const v = group.drawVersion || 1;
   const map = getRevealMap();
-  map[`${group.code}:${me.id}`] = true;
+  map[`${group.code}:${me.id}:v${v}`] = true;
   try { localStorage.setItem(REVEAL_KEY, JSON.stringify(map)); } catch {}
 }
 
@@ -694,22 +696,57 @@ $("btn-toggle-backup").addEventListener("click", async () => {
     $("btn-toggle-backup").innerHTML = `${ico("ic-eye")} Ver asignaciones y temáticas (solo nombres clave)`;
     return;
   }
-  if (!backupLoaded) {
-    try {
-      const data = await api("organizer-summary", {
-        method: "POST",
-        body: { code: group.code, token: sessionToken },
-      });
-      backupPairings = data.pairings || [];
-      backupLoaded = true;
-    } catch (err) {
-      backupOpen = false;
-      return toast(err.message);
-    }
+  try {
+    const data = await api("organizer-summary", {
+      method: "POST",
+      body: { code: group.code, token: sessionToken },
+    });
+    backupPairings = data.pairings || [];
+    backupLoaded = true;
+  } catch (err) {
+    backupOpen = false;
+    return toast(err.message);
   }
   renderBackupPairings();
   $("org-pairings-list").classList.remove("hidden");
   $("btn-toggle-backup").innerHTML = `${ico("ic-eye")} Ocultar asignaciones`;
+});
+
+$("btn-reopen").addEventListener("click", async () => {
+  if (!group) return;
+  if (!confirm("¿Reabrir el grupo? Se borrará el sorteo actual para que puedan entrar más amigos o editar temáticas, y luego podrás volver a sortear.")) return;
+  try {
+    const data = await api("reopen", {
+      method: "POST",
+      body: { code: group.code, token: sessionToken },
+    });
+    group = data.group;
+    revealData = null;
+    resetOrgUi();
+    renderGroup();
+    toast("Grupo reabierto: ya pueden unirse amigos o editar temáticas");
+  } catch (err) {
+    toast(err.message);
+  }
+});
+
+$("btn-redraw").addEventListener("click", async () => {
+  if (!group) return;
+  if (!confirm("¿Rehacer el sorteo ahora? Se volverán a asignar al azar todos los destinatarios y temáticas.")) return;
+  try {
+    const data = await api("draw", {
+      method: "POST",
+      body: { code: group.code, token: sessionToken, redraw: true },
+    });
+    group = data.group;
+    revealData = null;
+    resetOrgUi();
+    renderGroup();
+    toast("¡Nuevo sorteo realizado!");
+    await openLetterScreen();
+  } catch (err) {
+    toast(err.message);
+  }
 });
 
 function renderBackupPairings() {
@@ -813,7 +850,8 @@ async function openLetterScreen() {
   if (!group || !group.drawn) return;
   show("screen-letter");
 
-  if (!revealData) {
+  const targetVersion = group.drawVersion || 1;
+  if (!revealData || revealData.drawVersion !== targetVersion) {
     try {
       revealData = await api("reveal", {
         method: "POST",
@@ -833,9 +871,10 @@ async function openLetterScreen() {
   $("letter-preview-wrap").classList.toggle("hidden", !alreadyRevealed);
 }
 
-function initLetterFromReveal() {
-  const { recipient, theme, letter, rules } = revealData;
-  $("reveal-who").textContent = recipient.codeName;
+function renderRevealTheme() {
+  if (!revealData) return;
+  const { theme } = revealData;
+  const freeCount = Number(revealData.availableThemesCount || 0);
   $("reveal-theme-badge").textContent = `${theme.icon || "🎄"} ${theme.title}`;
   $("reveal-theme-title").textContent = `Temática al azar: ${theme.icon || "🎄"} ${theme.title}`;
   $("reveal-theme-prompt").textContent = theme.prompt || "Dale tu propio toque creativo con esta temática.";
@@ -845,6 +884,18 @@ function initLetterFromReveal() {
   exList.classList.toggle("hidden", examples.length === 0);
   exList.innerHTML = examples.map((ex) => `<li>${escapeHtml(ex)}</li>`).join("");
 
+  $("l-body").placeholder = `Escribe tu felicitación navideña divertida con temática "${theme.title}"...`;
+  $("btn-reroll-theme").disabled = freeCount <= 0;
+  $("reroll-note").textContent = freeCount > 0
+    ? `Queda(n) ${freeCount} temática(s) libre(s) sin asignar en el grupo.`
+    : "Ya no quedan temáticas libres sin usar en el grupo.";
+}
+
+function initLetterFromReveal() {
+  const { recipient, letter, rules } = revealData;
+  $("reveal-who").textContent = recipient.codeName;
+  renderRevealTheme();
+
   const activeRules = Array.isArray(rules) && rules.length ? rules : [
     "La carta debe tener el tono de felicitación navideña",
     "Debe ser divertida",
@@ -852,7 +903,6 @@ function initLetterFromReveal() {
     "Se sugiere añadir un dibujito",
   ];
   $("reveal-rules").innerHTML = activeRules.map((r) => `<li>${escapeHtml(r)}</li>`).join("");
-  $("l-body").placeholder = `Escribe tu felicitación navideña divertida con temática "${theme.title}"...`;
 
   const hasSavedDraft = Boolean(letter && (letter.body || letter.greeting || letter.closing || letter.signature || letter.title));
   letterState.style = LETTER_STYLES[letter?.style] ? letter.style : "classic";
@@ -885,6 +935,25 @@ $("flip").addEventListener("click", () => {
     $("reveal-details").classList.remove("hidden");
     $("letter-controls").classList.remove("hidden");
     $("letter-preview-wrap").classList.remove("hidden");
+  }
+});
+
+$("btn-reroll-theme").addEventListener("click", async () => {
+  if (!group || !group.drawn || !revealData) return;
+  if (!confirm("¿Cambiar tu temática por otra al azar que nadie esté usando?")) return;
+  $("btn-reroll-theme").disabled = true;
+  try {
+    const data = await api("reroll-theme", {
+      method: "POST",
+      body: { code: group.code, token: sessionToken },
+    });
+    revealData.theme = data.theme;
+    revealData.availableThemesCount = data.availableThemesCount;
+    renderRevealTheme();
+    toast("¡Nueva temática asignada!");
+  } catch (err) {
+    toast(err.message);
+    renderRevealTheme();
   }
 });
 
