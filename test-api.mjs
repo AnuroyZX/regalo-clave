@@ -361,4 +361,44 @@ await test("sorteo de prueba funciona solo en entorno local con 1 participante r
   assert.equal(sum.data.pairings.length, 4);
 });
 
-console.log(`\nTodas las pruebas pasaron (${passed}/10).`);
+// 11. Organizador puede listar nombres reales sin spoilers y restablecer claves (y desbloquear 429)
+await test("organizador lista miembros sin spoilers y restablece la clave de Lucía tras bloqueo", async () => {
+  const deniedList = await call("organizer-members", {
+    body: { code: groupCode, token: carlosSession },
+  });
+  assert.equal(deniedList.status, 403);
+
+  const list = await call("organizer-members", {
+    body: { code: groupCode, token: orgSession },
+  });
+  assert.equal(list.status, 200);
+  assert.deepEqual(list.data.members.map((m) => m.name), ["Ana", "Carlos", "Lucía"]);
+  const rawList = JSON.stringify(list.data);
+  assert.ok(!rawList.includes("codeName"));
+  assert.ok(!rawList.includes("pinHash"));
+  assert.ok(!rawList.includes("assignments"));
+
+  const lucia = list.data.members.find((m) => m.name === "Lucía");
+  const deniedReset = await call("organizer-reset-pin", {
+    body: { code: groupCode, token: carlosSession, participantId: lucia.id, newPin: "nueva12" },
+  });
+  assert.equal(deniedReset.status, 403);
+
+  const shortReset = await call("organizer-reset-pin", {
+    body: { code: groupCode, token: orgSession, participantId: lucia.id, newPin: "12" },
+  });
+  assert.equal(shortReset.status, 400);
+
+  const okReset = await call("organizer-reset-pin", {
+    body: { code: groupCode, token: orgSession, participantId: lucia.id, newPin: "reno42" },
+  });
+  assert.equal(okReset.status, 200);
+  assert.equal(okReset.data.memberName, "Lucía");
+
+  const re = await call("reenter", {
+    body: { code: groupCode, name: "Lucía", pin: "reno42" },
+  });
+  assert.equal(re.status, 200);
+});
+
+console.log(`\nTodas las pruebas pasaron (${passed}/11).`);

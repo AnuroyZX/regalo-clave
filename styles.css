@@ -159,6 +159,15 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
   border-radius: 9px; padding: 6px 10px; font-size: 12.5px; font-weight: 700; cursor: pointer; flex-shrink: 0;
 }
 .pairing-copy:hover { background: var(--pine); color: #fff; }
+.btn-inline {
+  flex: 0 0 auto !important; padding: 0 16px; border: 2px solid var(--pine); background: #fff;
+  color: var(--pine-dark); border-radius: 12px; font-weight: 800; font-size: 13.5px; cursor: pointer;
+}
+.btn-inline:hover { background: var(--pine); color: #fff; }
+.reset-result {
+  margin-top: 12px; padding: 12px; background: #fff7e2; border: 1.5px dashed var(--gold); border-radius: 12px;
+}
+.reset-result .btn { margin-top: 10px; }
 
 /* Gestor de temáticas del organizador */
 .theme-list { margin-top: 10px; max-height: 290px; overflow-y: auto; border: 1px solid #efe3cc; border-radius: 14px; padding: 6px 10px; background: #fffaf0; }

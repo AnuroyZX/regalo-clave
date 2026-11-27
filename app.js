@@ -410,6 +410,18 @@ function closeSheets() { document.querySelectorAll(".sheet").forEach((s) => s.cl
 document.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", closeSheets));
 document.querySelectorAll(".sheet").forEach((s) => s.addEventListener("click", (e) => { if (e.target === s) closeSheets(); }));
 
+function resetOrgUi() {
+  backupLoaded = false;
+  backupOpen = false;
+  backupPairings = [];
+  $("org-pairings-list").classList.add("hidden");
+  $("btn-toggle-backup").innerHTML = `${ico("ic-eye")} Ver asignaciones y temáticas (solo nombres clave)`;
+  $("org-reset-details").open = false;
+  $("reset-pin").value = "";
+  $("reset-result").classList.add("hidden");
+  $("reset-member").innerHTML = `<option value="">Cargando amigos...</option>`;
+}
+
 $("btn-topbar-session").addEventListener("click", async () => {
   if (!group || !me) return;
   if (!confirm("¿Salir de este grupo en este dispositivo? Puedes volver cuando quieras con el código, tu nombre y tu clave.")) return;
@@ -419,9 +431,7 @@ $("btn-topbar-session").addEventListener("click", async () => {
   me = null;
   revealData = null;
   letterDirty = false;
-  backupLoaded = false;
-  backupOpen = false;
-  backupPairings = [];
+  resetOrgUi();
   clearActive();
   $("resume-box").classList.add("hidden");
   show("screen-welcome", true);
@@ -448,9 +458,7 @@ function enterSession(data, showCodenameModal = false) {
   sessionToken = data.sessionToken;
   revealData = null;
   letterDirty = false;
-  backupLoaded = false;
-  backupOpen = false;
-  backupPairings = [];
+  resetOrgUi();
   saveActive({
     token: sessionToken,
     code: group.code,
@@ -726,6 +734,62 @@ $("org-pairings-list").addEventListener("click", (e) => {
     `Temática: ${item.theme.icon || "🎄"} ${item.theme.title}` +
     (item.theme.prompt ? `\n${item.theme.prompt}` : "");
   copyText(msg, "Recordatorio copiado");
+});
+
+// --- Restablecer clave de un amigo (sin spoilers) ---
+$("org-reset-details").addEventListener("toggle", async () => {
+  if (!$("org-reset-details").open || !group) return;
+  try {
+    const data = await api("organizer-members", {
+      method: "POST",
+      body: { code: group.code, token: sessionToken },
+    });
+    const list = data.members || [];
+    $("reset-member").innerHTML = list.length === 0
+      ? `<option value="">Sin participantes</option>`
+      : `<option value="">Elige un amigo...</option>` +
+        list.map((m) => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.name)}</option>`).join("");
+  } catch (err) {
+    toast(err.message);
+  }
+});
+
+$("btn-gen-pin").addEventListener("click", () => {
+  const words = ["pino", "reno", "nieve", "estrella", "duende", "ponche", "trineo", "velas"];
+  const w = words[Math.floor(Math.random() * words.length)];
+  const n = Math.floor(10 + Math.random() * 90);
+  $("reset-pin").value = `${w}${n}`;
+});
+
+$("btn-do-reset-pin").addEventListener("click", async () => {
+  if (!group) return;
+  const participantId = $("reset-member").value;
+  const newPin = $("reset-pin").value.trim();
+  if (!participantId) return toast("Elige a quién le quieres cambiar la clave");
+  if (newPin.length < 4 || newPin.length > 20) return toast("La nueva clave debe tener de 4 a 20 caracteres");
+  try {
+    const data = await api("organizer-reset-pin", {
+      method: "POST",
+      body: { code: group.code, token: sessionToken, participantId, newPin },
+    });
+    const url = `${location.origin}${location.pathname}`;
+    $("reset-msg").textContent =
+      `🔑 Nueva clave para ${data.memberName}:\n\n` +
+      `Entra en: ${url}\n` +
+      `Toca "Ya estoy en el grupo"\n` +
+      `Código: ${group.code}\n` +
+      `Nombre: ${data.memberName}\n` +
+      `Clave nueva: ${newPin}`;
+    $("reset-result").classList.remove("hidden");
+    toast("Clave actualizada");
+  } catch (err) {
+    toast(err.message);
+  }
+});
+
+$("btn-copy-reset").addEventListener("click", () => {
+  const txt = $("reset-msg").textContent;
+  if (txt) copyText(txt, "Mensaje copiado");
 });
 
 $("btn-copy-code").addEventListener("click", () => group && copyText(group.code, "Código copiado"));

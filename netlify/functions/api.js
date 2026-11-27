@@ -851,6 +851,48 @@ export default async (req) => {
       return json({ ok: true, pairings });
     }
 
+    // --- Lista alfabética de nombres reales para el organizador (sin nombres clave ni asignaciones) ---
+    if (req.method === "POST" && action === "organizer-members") {
+      const b = await req.json();
+      const code = String(b.code || "").trim().toUpperCase();
+      const s = await resolveSession(sessions, b.token);
+      const group = await loadGroup(code);
+      if (!group) return bad("Grupo no encontrado.", 404);
+      if (!isOrganizer(group, s)) return bad("Solo el organizador puede ver esta lista.", 403);
+
+      const members = group.participants
+        .map((p) => ({ id: p.id, name: p.name }))
+        .sort((a, b2) => a.name.localeCompare(b2.name, "es", { sensitivity: "base" }));
+      return json({ ok: true, members });
+    }
+
+    // --- Restablecer clave de un amigo (solo organizador, sin spoilers) ---
+    if (req.method === "POST" && action === "organizer-reset-pin") {
+      const b = await req.json();
+      const code = String(b.code || "").trim().toUpperCase();
+      const participantId = String(b.participantId || "").trim();
+      const newPin = cleanPin(b.newPin);
+      const s = await resolveSession(sessions, b.token);
+      if (!participantId) return bad("Elige a un amigo de la lista.");
+      if (newPin.length < 4 || newPin.length > 20) return bad("La nueva clave debe tener entre 4 y 20 caracteres.");
+
+      let memberName = "";
+      const done = await withGroup(groups, code, (group) => {
+        if (!isOrganizer(group, s)) return { abort: true, error: "Solo el organizador puede restablecer claves.", status: 403 };
+        const p = group.participants.find((x) => x.id === participantId);
+        if (!p) return { abort: true, error: "Participante no encontrado.", status: 404 };
+        p.pinHash = hashPassword(newPin);
+        memberName = p.name;
+        return {};
+      });
+      if (done.conflict) return bad("El grupo cambió justo ahora. Inténtalo de nuevo.", 409);
+      if (!done.group) return bad("Grupo no encontrado.", 404);
+      if (done.result?.abort) return bad(done.result.error, done.result.status || 400);
+
+      await limitReset(limits, `reenter:${done.group.code}:${memberName.toLowerCase()}`);
+      return json({ ok: true, memberName });
+    }
+
     // --- Guardar borrador de carta ---
     if (req.method === "POST" && action === "letter") {
       const b = await req.json();

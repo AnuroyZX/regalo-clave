@@ -280,6 +280,27 @@
         </button>
         <div id="org-pairings-list" class="pairing-list hidden"></div>
       </div>
+
+      <details class="org-details" id="org-reset-details" style="margin-top:12px;">
+        <summary>🔑 Restablecer clave de un amigo (sin spoilers)</summary>
+        <p class="small" style="margin-top:8px;">Por seguridad las claves no se pueden leer, pero aquí puedes ponerle una clave temporal a cualquier amigo sin ver su nombre clave ni a quién le escribe.</p>
+        <label for="reset-member">¿Quién olvidó su clave?</label>
+        <select id="reset-member">
+          <option value="">Cargando amigos...</option>
+        </select>
+        <label for="reset-pin">Nueva clave temporal (4 a 20 caracteres)</label>
+        <div class="row">
+          <input id="reset-pin" maxlength="20" placeholder="Ej. pino42">
+          <button class="btn-inline" id="btn-gen-pin" type="button">Generar</button>
+        </div>
+        <button class="btn green" id="btn-do-reset-pin" type="button">Guardar nueva clave</button>
+        <div id="reset-result" class="reset-result hidden">
+          <p class="small" id="reset-msg" style="white-space:pre-line; color:var(--ink);"></p>
+          <button class="btn gold" id="btn-copy-reset" type="button">
+            <svg class="ico" aria-hidden="true"><use href="#ic-copy"/></svg> Copiar mensaje para enviar
+          </button>
+        </div>
+      </details>
     </div>
   </section>
 
